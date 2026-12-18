@@ -1,0 +1,15 @@
+# secrets
+.env
+# local environment and caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+cache/
+# raw dataset (downloaded by tells.data.download)
+data/raw/
+# offline dry runs
+runs/*-fake/
+# personal notes
+notes/
+.DS_Store
