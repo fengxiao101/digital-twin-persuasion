@@ -6,7 +6,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tells.persuasion_analysis import additive_fit, analyze, decompose, self_play, split_half
+from tells.persuasion_analysis import (additive_fit, analyze, decompose, listener_minus_persuader,
+                                       self_play, split_half)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -70,3 +71,12 @@ def test_full_analysis_runs_on_an_offline_round_robin(tmp_path):
     assert abs(res["reliability"]["persuader_twins"]["split_half_r"]) < 0.5
     for f in ("fig1_matrix.png", "fig2_traits_vs_humans.png", "fig3_generosity_validity.png"):
         assert (tmp_path / f).exists()
+
+
+def test_jackknife_detects_listener_dominance_and_not_its_absence():
+    Y0, Y1, _, _ = simulate(n=40, sa=10.0, sb=40.0, seed=7)
+    d = listener_minus_persuader(Y0, Y1)
+    assert d["lo"] > 0
+    Y0, Y1, _, _ = simulate(n=40, sa=25.0, sb=25.0, seed=8)
+    d = listener_minus_persuader(Y0, Y1)
+    assert d["lo"] < 0 < d["hi"]

@@ -119,6 +119,24 @@ def decompose(Y: np.ndarray, Y_rep: np.ndarray | None = None) -> dict:
     return out
 
 
+def listener_minus_persuader(Y: np.ndarray, Y_rep: np.ndarray | None = None) -> dict:
+    """Listener variance minus persuader variance, with a leave-one-agent-out
+    jackknife standard error (removing an agent drops its row and column)."""
+    full = decompose(Y, Y_rep)
+    est = full["listener"] - full["persuader"]
+    n = Y.shape[0]
+    reps = []
+    for k in range(n):
+        keep = np.r_[0:k, k + 1:n]
+        sub_rep = Y_rep[np.ix_(keep, keep)] if Y_rep is not None else None
+        d = decompose(Y[np.ix_(keep, keep)], sub_rep)
+        reps.append(d["listener"] - d["persuader"])
+    reps = np.array(reps)
+    se = float(np.sqrt((n - 1) / n * np.sum((reps - reps.mean()) ** 2)))
+    return {"difference": float(est), "se": se, "lo": float(est - 1.96 * se), "hi": float(est + 1.96 * se),
+            "listener": full["listener"], "persuader": full["persuader"]}
+
+
 def split_half(Y: np.ndarray, rows: np.ndarray, axis: int, n_splits: int = 200) -> dict:
     """Reliability of row scores (axis=1: persuaders over listeners) or column
     scores (axis=0: listeners over persuaders), averaged over random splits."""
@@ -284,6 +302,14 @@ def analyze(run_dir: Path, out_dir: Path | None = None) -> dict:
                                 for g, mask in (("persuader_twin", twins), ("persuader_control", ctrls))},
         "baseline_cents": {g: float(t.loc[t.group == g, "baseline_cents"].mean()) for g in ("twin", "control")}
         if "baseline_cents" in t else {},
+        # H4: mean donation a twin listener gives after a chat, CI over listeners.
+        "twin_listener_mean_cents": _mean_ci(t.loc[t.group == "twin", "listener_score"].values),
+        # Persuasion lift: giving after a chat minus giving with no chat, per twin listener.
+        "twin_persuasion_lift_cents": _mean_ci((t.loc[t.group == "twin", "listener_score"]
+                                                - t.loc[t.group == "twin", "baseline_cents"]).values)
+        if "baseline_cents" in t else {},
+        "listener_minus_persuader_variance": listener_minus_persuader(
+            Y.values[np.ix_(twins, twins)], Y_rep[np.ix_(twins, twins)]),
         "reliability": {
             "persuader_twins": split_half(Y.values, np.where(twins)[0], axis=1),
             "persuader_controls": split_half(Y.values, np.where(ctrls)[0], axis=1),
@@ -309,6 +335,15 @@ def analyze(run_dir: Path, out_dir: Path | None = None) -> dict:
     (out_dir / "results.json").write_text(json.dumps(_clean(res), indent=1))
     figures(t, Y, res, out_dir)
     return res
+
+
+def _mean_ci(x: np.ndarray) -> dict:
+    x = np.asarray(x, float)
+    x = x[np.isfinite(x)]
+    if len(x) < 3:
+        return {}
+    lo, hi = boot_ci(np.mean, x)
+    return {"mean": float(np.mean(x)), "lo": lo, "hi": hi, "n": int(len(x))}
 
 
 def _clean(o):
