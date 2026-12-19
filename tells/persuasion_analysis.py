@@ -410,7 +410,7 @@ def figures(t: pd.DataFrame, Y: pd.DataFrame, res: dict, out: Path) -> None:
         ax.set_yticks(range(len(BIG5)), [names[x] for x in BIG5])
         ax.invert_yaxis()
         ax.set_title(title, loc="left", fontsize=10)
-        ax.set_xlabel("Top quarter minus bottom quarter, in SDs of the human trait (95% CI)")
+        ax.set_xlabel("Top minus bottom quarter (SDs of the human trait, 95% CI)", fontsize=9)
         _style(ax)
     fig.tight_layout()
     fig.savefig(out / "fig4_winners_vs_losers.png", dpi=160)
