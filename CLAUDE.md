@@ -40,6 +40,14 @@ money, donating or charity, because later persuader messages answer it.
 `tests/test_p4g.py` re-derives the cut independently. Never show a replay twin
 the person's own messages or donation.
 
+A third study, **the past-choices test** (`HYPOTHESES-choices.md`), shows a
+twin its person's real answers in two of the three money games and scores the
+third. **It is the one place a money game enters a persona, and only under
+leave-one-game-out:** the target game never appears, except in the labelled
+`leak` manipulation check, which is never reported as a result.
+`tests/test_choices.py` checks every condition. The round-robin persona
+(`Twin2K.persona`) still never contains any money game.
+
 The planned follow-up, **not built yet**: build agents from the "persuasive"
 and "unpersuasive" profiles with traits assigned at random and test, out of
 sample, whether one group really persuades better.
@@ -84,8 +92,10 @@ Longer explanations belong in `DESIGN.md` or the README with a pointer.
 - One source of truth per concept: game rules and prompts in
   `twins/persuasion.py` (the replay test's own task and frame in
   `twins/replay.py`), survey prompts in `twins/survey.py`, PersuasionForGood
-  data in `twins/p4g.py`, shared statistics in `twins/stats.py`, study
-  analyses in `twins/persuasion_analysis.py` and `twins/replay_analysis.py`.
+  data in `twins/p4g.py`, the past-choices conditions in `twins/choices.py`,
+  shared statistics in `twins/stats.py`, study analyses in
+  `twins/persuasion_analysis.py`, `twins/replay_analysis.py` and
+  `twins/choices_analysis.py`.
 - No copy-paste. Second occurrence of a pattern, extract it.
 - Prefer obvious over short. Name intermediate values.
 - Delete dead code and stale comments in passing.
@@ -142,16 +152,21 @@ twins/persuasion_analysis.py  reliability, variance decomposition, traits, figur
 twins/p4g.py                  PersuasionForGood: chats, replay personas, leak-free scripts
 twins/replay.py               the replay test: scripted real persuader, twin replies, decision
 twins/replay_analysis.py      replay test: match with real donations, R1-R5, figures
+twins/choices.py              past-choices test: leave-one-game-out personas and conditions
+twins/choices_analysis.py     past-choices test: C1-C5, regression benchmarks, figures
 twins/stats.py                bootstrap (people-level too), correlations, Holm, ridge benchmark
 twins/llm.py                  API wrapper: replay cache, token budget, cost ledger, fake model
 scripts/human_benchmark.py    PersuasionForGood: what predicts persuasion in real people
 scripts/ceiling.py            free checks: survey predictability, human consistency, power
 scripts/run_persuasion.py     run the study       scripts/analyze_persuasion.py  analyze it
 scripts/run_replay.py         run the replay test scripts/analyze_replay.py      analyze it
+scripts/run_choices.py        run the choices test scripts/analyze_choices.py    analyze it
+scripts/power_choices.py      power simulation for the choices test (run before it)
 tests/                        data leakage, game logic, estimators on simulated data
 runs/persuasion/<name>/       JSONL logs per run (conversations, surveys, baselines)
 runs/replay/<name>/           JSONL logs per replay run (records.jsonl), analysis
-results/                      human benchmark and ceiling output
+runs/choices/<name>/          JSONL logs per past-choices run (records.jsonl), analysis
+results/                      human benchmark, ceiling, regression predictions, power
 ```
 
 - Python 3.12, four-space indent, type hints on public functions.

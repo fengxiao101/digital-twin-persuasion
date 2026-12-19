@@ -158,3 +158,50 @@ def figures(res: dict, out: Path) -> None:
     fig.tight_layout()
     fig.savefig(out / "fig1_choices.png", dpi=160)
     plt.close(fig)
+
+    # 2. Each held-out measure separately: is the gain broad or driven by one game?
+    names = {"dictator_given": "Dictator: given", "ultimatum_offered": "Ultimatum: offered",
+             "trust_sent": "Trust: sent", "trust_returned_share": "Trust: share returned"}
+    series = [("survey", COLORS["twin"], "o", "Questionnaires only"),
+              ("survey_other", COLORS["control"], "s", "+ someone else's choices"),
+              ("survey_own", COLORS["twin"], "D", "+ their own choices"),
+              ("ridge_other_games", COLORS["human"], "^", "Regression: other games")]
+    fig, ax = plt.subplots(figsize=(7.5, 3.4))
+    for k, (s, color, marker, label) in enumerate(series):
+        if s not in res["rho"]:
+            continue
+        ys = [res["rho"][s][t] for t in TARGETS]
+        filled = s != "survey"
+        ax.scatter(ys, np.arange(len(TARGETS)) + (k - 1.5) * 0.14, s=38, marker=marker, zorder=3, label=label,
+                   color=color if filled else "white", edgecolor=color, linewidth=1.5)
+    ax.axvline(0, color=INK2, linewidth=1)
+    ax.set_yticks(range(len(TARGETS)), [names[t] for t in TARGETS])
+    ax.invert_yaxis()
+    ax.set_xlabel("Spearman ρ with the person's real answer")
+    ax.set_title("Each held-out game", loc="left", fontsize=10)
+    _style(ax)
+    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=4, frameon=False, fontsize=8)
+    fig.tight_layout(rect=(0, 0.07, 1, 1))
+    fig.savefig(out / "fig2_by_measure.png", dpi=160)
+    plt.close(fig)
+
+    # 3. The round-robin's failed hypothesis, revisited: does the charity donation
+    #    now follow the person's real dictator giving?
+    don = res.get("donation_rho_with_human_dictator", {})
+    rows = [(LABELS[c], don[c]) for c in ("survey", "survey_other", "survey_own") if c in don]
+    if rows:
+        fig, ax = plt.subplots(figsize=(6.5, 2.4))
+        for i, (name, v) in enumerate(rows):
+            color = COLORS["control"] if "else" in name else COLORS["twin"]
+            if np.isfinite(v["lo"]):
+                ax.plot([v["lo"], v["hi"]], [i, i], color=color, linewidth=2, solid_capstyle="round")
+            ax.scatter([v["est"]], [i], s=40, color=color, edgecolor="white", linewidth=1.5, zorder=3)
+        ax.axvline(0, color=INK2, linewidth=1)
+        ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+        ax.invert_yaxis()
+        ax.set_xlabel("ρ between the charity donation and real dictator giving (95% CI)")
+        ax.set_title("Charity donation, dictator game held out", loc="left", fontsize=10)
+        _style(ax)
+        fig.tight_layout()
+        fig.savefig(out / "fig3_donation.png", dpi=160)
+        plt.close(fig)

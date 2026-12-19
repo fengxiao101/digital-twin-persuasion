@@ -1,0 +1,11 @@
+{
+ "run": "main",
+ "n_people": 600,
+ "leak_share": 0.2,
+ "model": "claude-haiku-5-5",
+ "effort": "low",
+ "concurrency": 32,
+ "jobs_in_flight": 64,
+ "seed": 11,
+ "fake": false
+}

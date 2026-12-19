@@ -1,0 +1,22 @@
+[     0s] 600 people (128 in the manipulation check), 9384 jobs, model claude-haiku-5-5 | calls=0 replayed=0 usd=0.00
+[   542s] jobs 469/9384 | calls=469 replayed=0 usd=0.55
+[  1084s] jobs 938/9384 | calls=938 replayed=0 usd=1.12
+[  1626s] jobs 1407/9384 | calls=1407 replayed=0 usd=1.69
+[  2166s] jobs 1876/9384 | calls=1876 replayed=0 usd=2.24
+[  2764s] jobs 2345/9384 | calls=2345 replayed=0 usd=2.80
+[  3305s] jobs 2814/9384 | calls=2814 replayed=0 usd=3.35
+[  3847s] jobs 3283/9384 | calls=3283 replayed=0 usd=3.92
+[  4388s] jobs 3752/9384 | calls=3752 replayed=0 usd=4.48
+[  4986s] jobs 4221/9384 | calls=4221 replayed=0 usd=5.04
+[  5529s] jobs 4690/9384 | calls=4690 replayed=0 usd=5.61
+[  6071s] jobs 5159/9384 | calls=5159 replayed=0 usd=6.18
+[  6670s] jobs 5628/9384 | calls=5628 replayed=0 usd=6.75
+[  7211s] jobs 6097/9384 | calls=6097 replayed=0 usd=7.31
+[  7753s] jobs 6566/9384 | calls=6566 replayed=0 usd=7.88
+[  8296s] jobs 7035/9384 | calls=7035 replayed=0 usd=8.45
+[  8894s] jobs 7504/9384 | calls=7504 replayed=0 usd=9.02
+[  9436s] jobs 7973/9384 | calls=7973 replayed=0 usd=9.59
+[  9979s] jobs 8442/9384 | calls=8442 replayed=0 usd=10.15
+[ 10519s] jobs 8911/9384 | calls=8911 replayed=0 usd=10.72
+[ 11119s] jobs 9380/9384 | calls=9380 replayed=0 usd=11.29
+[ 11121s] finished | calls=9384 replayed=0 usd=11.30

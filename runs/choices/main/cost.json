@@ -1,0 +1,14 @@
+{
+ "api_calls": 9384,
+ "replayed_from_cache": 0,
+ "tokens": {
+  "claude-haiku-5-5": {
+   "in": 7430000,
+   "out": 2006129,
+   "cache_write_5m": 76318459,
+   "cache_write_1h": 0,
+   "cache_read": 1540684
+  }
+ },
+ "usd": 11.3013
+}

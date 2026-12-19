@@ -5,13 +5,14 @@ that person would? Eighty AI agents, most built from real people's survey
 answers, try to talk each other into giving to charity: every one against
 every one.**
 
-> **Status: research prototype, two studies (2026-12-19).** The round-robin:
-> 80 agents, 7,033 conversations, none failed, $13.52; six of seven
-> pre-registered hypotheses held and one failed, and the failure is the most
-> important result. A follow-up, the replay test, checks that failure against
-> 982 real people's own chats and donations ($1.03). One model (Claude Haiku
-> 5.5) at one setting: treat this as a careful first measurement, not a
-> settled answer.
+> **Status: research prototype, three studies (2026-12-19).** The
+> round-robin: 80 agents, 7,033 conversations, none failed, $13.52; six of
+> seven pre-registered hypotheses held and one failed, and the failure is the
+> most important result. The replay test checks that failure against 982 real
+> people's own chats and donations ($1.03). The past-choices test shows twins
+> what their person actually did in other games: the match triples, but twins
+> copy rather than infer ($11.30). One model (Claude Haiku 5.5) at one
+> setting: treat this as a careful first measurement, not a settled answer.
 
 ## What it does
 
@@ -210,6 +211,83 @@ than more questionnaire scores, and should be judged against the survey
 regression and against people's consistency with themselves, not against
 zero.
 
+## Second follow-up: twins shown what their person did
+
+The past-choices test ([HYPOTHESES-choices.md](HYPOTHESES-choices.md),
+pre-registered before any model call) does exactly that. Twin-2K people
+played three money games: ultimatum, dictator and trust. For each of 600
+people and each game in turn, a twin is shown its person's real answers in
+the *other two* games and then plays the held-out one. Four versions of each
+twin play it:
+
+- **questionnaires only**, the round-robin persona;
+- **plus their own choices** in the other two games;
+- **plus someone else's choices**: another person's answers, same length and
+  format, a control for "any game answers help";
+- **their own choices only**, with no questionnaires at all.
+
+As a manipulation check, a random 128 people's twins were also shown the
+held-out game itself. They reproduced it exactly in 505 of 512 cases (never
+reported as a result). 9,384 records, none failed, $11.30.
+
+**10. Showing a twin its person's choices triples the match.** Averaged over
+the four held-out measures, twins matched their people at ρ = 0.09 from
+questionnaires alone and 0.28 once shown their own past choices (gain +0.20,
+CI 0.13 to 0.26). Someone else's choices did not help (0.04), so the gain is
+about the person, not about seeing game answers. Once the choices were shown,
+the questionnaires added nothing: choices alone matched at 0.30.
+
+<img src="docs/images/choices_fig1_choices.png" alt="Dot-and-interval chart of how well twins match their people's held-out game choices. Questionnaires only about 0.09; plus someone else's choices about 0.04; plus their own choices about 0.28; their own choices only about 0.30. Regressions: questionnaires 0.18, other games 0.46, both 0.42.">
+
+**11. The charity donation follows, though nobody showed it a donation.**
+With the dictator game held out, a twin's no-chat charity donation tracked
+its person's real dictator giving at ρ = 0.13 from questionnaires and 0.28
+with their own other choices (gain +0.15, CI 0.08 to 0.22). Someone else's
+choices: 0.11.
+
+<img src="docs/images/choices_fig3_donation.png" width="560" alt="Dot-and-interval chart of how well a twin's charity donation ranks with its person's real dictator giving. Questionnaires only about 0.13, plus someone else's choices about 0.11, plus their own choices about 0.28.">
+
+**12. But twins copy; they do not infer.** A regression on the same two games
+still beats the twins by a wide margin (0.46 against 0.28; difference −0.18,
+CI −0.22 to −0.13). The reason shows in the dictator game: shown the person's
+ultimatum offer, the twin gave exactly that amount in the dictator game 97%
+of the time (ρ = 0.97 between the two). Real people did so only 56% of the
+time (ρ = 0.39). A twin treats one past choice as a rule; a regression
+weights it by how much it really carries over. The gain is largest in the
+ultimatum and dictator games, which ask nearly the same question, and
+smallest for the share returned as trustee, where the gap to the regression
+is widest.
+
+<img src="docs/images/choices_fig2_by_measure.png" alt="Dot chart, one row per held-out measure. For every measure, twins shown their own choices sit well right of questionnaire-only twins and the someone-else control, and left of the other-games regression. The gap to the regression is largest for share returned.">
+
+Spread improved too: twins' answers vary 0.70 times as much as people's
+when shown their own choices, against 0.38 from questionnaires (C4). But
+someone else's choices widened the spread just as much (0.68), so that part
+comes from seeing *any* concrete choices, not from the person. The charity
+donations stayed uniform (median 50 cents in every version, SD 14 to 16
+cents).
+
+| Pre-registered ([HYPOTHESES-choices.md](HYPOTHESES-choices.md)) | Result |
+|---|---|
+| C1. Own choices make twins match better | Held: +0.20 (CI 0.13 to 0.26), Holm p = 0.002 |
+| C2. The gain is about the person, not any choices | Held: own − someone else's +0.25 (CI 0.17 to 0.31), Holm p = 0.002 |
+| C3. The charity donation follows | Held: +0.15 (CI 0.08 to 0.22), Holm p = 0.002 |
+| C4. Twins are less homogenized | Held (spread 0.70 vs 0.38 of people's), Holm p = 0.002; **not person-specific** (someone else's choices: 0.68) |
+| C5. Twin vs the best regression (estimate) | Twins worse: −0.18 (CI −0.22 to −0.13) |
+
+The p-values are bootstrap p-values at their floor (2,000 resamples of
+people), Holm-corrected across C1 to C4. Each estimate lies inside its own
+interval; the leak check passed its pre-registered bar (pooled ρ ≥ 0.7) with
+0.97.
+
+**What this means.** The replay and round-robin twins fell short of their
+people because questionnaires hold little of what makes one person give more
+than another, not because the model ignores what it is told. Give it real
+behavior and it uses it, but literally: it copies. A twin that matched its
+person as well as the evidence allows would need to weigh past choices,
+not repeat them. Asking the twin to reason about how consistent people are,
+or giving it several past choices that disagree, is the obvious next test.
+
 ## Why it matters
 
 - **AI stand-ins for people are being built now.** Stanford researchers built
@@ -246,6 +324,10 @@ conversation it was never asked about.
   the twin says, and early messages sometimes answer small talk the twin
   never made. Twin and control read the same scripts, so this affects both;
   39% of scripts end before the persuader asks for money.
+- **The past-choices games are close cousins.** The ultimatum and dictator
+  games ask nearly the same question, so part of what "own choices" buys is a
+  near-copy of the answer. The donation (C3) and trust measures, where that
+  is not true, still improved, by less.
 
 ## How it works
 
@@ -285,8 +367,9 @@ flowchart LR
   prompt cache, so 96% of input tokens were read from cache at a tenth of
   the price. Every response is stored, so an interrupted run restarts where it
   stopped. The main run made 77,031 API calls for $13.52; the replay test's
-  full run made 8,914 calls for $1.03; all runs, including the dropped
-  designs and pilots, cost about $20.
+  full run made 8,914 calls for $1.03; the past-choices test's 9,384 calls
+  cost $11.30; all runs, including the dropped designs and pilots, cost
+  about $33.
 
 ## How the design got here
 
@@ -317,7 +400,7 @@ conversation outcome was looked at.
 
 ## Verified so far
 
-58 automated tests pass (2026-12-19). They show that:
+73 automated tests pass (2026-12-19). They show that:
 
 - **No answer leaks.** Personas never contain the held-out Big Five items,
   risk lotteries or money games, checked on many personas against phrases
@@ -338,6 +421,11 @@ conversation outcome was looked at.
   the person said about money, giving or charity. Changing every recorded
   donation leaves every persona unchanged, and the donation never appears in
   any request.
+- **The past-choices test shows only what it says.** For every condition
+  and every held-out game, the held-out game's questions never appear in the
+  persona (whole question text compared, since some games share wording);
+  `survey_other` shows another person's real answers, never one's own; a
+  twin that answers only part of a game is recorded as failed, not scored.
 - **The statistics find what is there, and only that.** On simulated
   matrices with known answers they recover persuader, listener and noise
   variance, detect a planted self-play effect, report near-zero reliability
@@ -347,7 +435,8 @@ conversation outcome was looked at.
 The run itself: all 6,400 pairs present exactly once, 633 replicated, every
 chat with 8 messages, no message cut, 3 of 7,033 donations clamped. The
 replay run: 2,794 records (982 twin chats, 982 control chats, 83 replicates,
-747 no-chat baselines), none failed, none clamped, no reply cut.
+747 no-chat baselines), none failed, none clamped, no reply cut. The
+past-choices run: 9,384 records for 600 people, none failed.
 
 Audits during the build found and fixed: persona-less agents merged into
 one by the response cache, a column-name collision that put a 0–100 score
@@ -356,7 +445,9 @@ and cache writes priced at the wrong rate. In the replay test: a twin
 introducing itself by its player code (pilot; the prompt now says the code is
 not a name), a no-chat record overwriting a chat's script details, and a
 bootstrap that let a person drawn twice pair a chat with its own copy (its
-interval excluded its own estimate). Each has a regression test.
+interval excluded its own estimate). In the past-choices test: a leak check that compared only the first 60
+characters of a question, which two different games share. Each has a
+regression test.
 
 ## Next: reversing it
 
@@ -386,11 +477,14 @@ out-persuades the other. This study was designed to feed it:
 | [`twins/llm.py`](twins/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
 | [`twins/p4g.py`](twins/p4g.py), [`twins/replay.py`](twins/replay.py) | The replay test: PersuasionForGood personas, leak-free scripts, the twin's turn loop |
 | [`twins/replay_analysis.py`](twins/replay_analysis.py) | Every replay-test number and figure in this README |
+| [`twins/choices.py`](twins/choices.py), [`twins/choices_analysis.py`](twins/choices_analysis.py) | The past-choices test: leave-one-game-out personas, conditions, analysis |
+| [`scripts/power_choices.py`](scripts/power_choices.py) | Power simulation for the past-choices test, run before it |
 | [`scripts/ceiling.py`](scripts/ceiling.py) | Free checks: survey predictability, people's own consistency, power |
 | [`scripts/human_benchmark.py`](scripts/human_benchmark.py) | What predicts persuasion among real people |
 | [`runs/persuasion/main/`](runs/persuasion/main/) | The full run: every conversation, survey and baseline, plus the analysis |
 | [`runs/replay/main/`](runs/replay/main/) | The replay test: every record, plus the analysis |
-| [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md), [`HYPOTHESES-replay.md`](HYPOTHESES-replay.md) | The design, its logic checks, and what was predicted before the data |
+| [`runs/choices/main/`](runs/choices/main/) | The past-choices test: every record, plus the analysis |
+| [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md), [`HYPOTHESES-replay.md`](HYPOTHESES-replay.md), [`HYPOTHESES-choices.md`](HYPOTHESES-choices.md) | The design, its logic checks, and what was predicted before the data |
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -404,6 +498,8 @@ echo "ANTHROPIC_API_KEY=..." > .env                                      # git-i
 .venv/bin/python scripts/ceiling.py                                      # free, no key
 .venv/bin/python scripts/run_replay.py --fake --n-chats 40               # offline dry run
 .venv/bin/python scripts/run_replay.py --run main && .venv/bin/python scripts/analyze_replay.py runs/replay/main
+.venv/bin/python scripts/power_choices.py                                # free, no key
+.venv/bin/python scripts/run_choices.py --run main --n-people 600 && .venv/bin/python scripts/analyze_choices.py runs/choices/main
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the conventions this code follows.
