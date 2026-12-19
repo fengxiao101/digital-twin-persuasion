@@ -1,0 +1,13 @@
+{
+ "run": "pilot",
+ "n_twins": 12,
+ "n_controls": 4,
+ "replicate_share": 0.1,
+ "baselines": 3,
+ "model": "claude-haiku-5-5",
+ "effort": "low",
+ "concurrency": 32,
+ "conversations_in_flight": 64,
+ "seed": 7,
+ "fake": false
+}

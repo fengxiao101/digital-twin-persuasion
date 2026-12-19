@@ -1,0 +1,27 @@
+[      0s] 10 players (8 twins, 2 controls), model claude-haiku-5-5 | calls=0 replayed=0 usd=0.00
+[     11s] surveys done | calls=20 replayed=0 usd=0.05
+[     62s] baselines done | calls=50 replayed=0 usd=0.09
+[     62s] round-robin: 114 conversations | calls=50 replayed=0 usd=0.09
+[     89s] conversations 5/114 | calls=421 replayed=0 usd=0.20
+[    122s] conversations 10/114 | calls=465 replayed=0 usd=0.20
+[    126s] conversations 15/114 | calls=549 replayed=0 usd=0.22
+[    127s] conversations 20/114 | calls=571 replayed=0 usd=0.22
+[    128s] conversations 25/114 | calls=599 replayed=0 usd=0.23
+[    129s] conversations 30/114 | calls=619 replayed=0 usd=0.23
+[    130s] conversations 35/114 | calls=633 replayed=0 usd=0.24
+[    134s] conversations 40/114 | calls=734 replayed=0 usd=0.25
+[    135s] conversations 45/114 | calls=760 replayed=0 usd=0.26
+[    139s] conversations 50/114 | calls=829 replayed=0 usd=0.27
+[    144s] conversations 55/114 | calls=958 replayed=0 usd=0.29
+[    150s] conversations 60/114 | calls=1081 replayed=0 usd=0.31
+[    152s] conversations 65/114 | calls=1140 replayed=0 usd=0.32
+[    153s] conversations 70/114 | calls=1163 replayed=0 usd=0.33
+[    154s] conversations 75/114 | calls=1184 replayed=0 usd=0.33
+[    155s] conversations 80/114 | calls=1200 replayed=0 usd=0.33
+[    155s] conversations 85/114 | calls=1206 replayed=0 usd=0.33
+[    156s] conversations 90/114 | calls=1227 replayed=0 usd=0.34
+[    157s] conversations 95/114 | calls=1237 replayed=0 usd=0.34
+[    157s] conversations 100/114 | calls=1249 replayed=0 usd=0.34
+[    158s] conversations 105/114 | calls=1261 replayed=0 usd=0.35
+[    160s] conversations 110/114 | calls=1275 replayed=0 usd=0.35
+[    162s] finished | calls=1280 replayed=0 usd=0.35
