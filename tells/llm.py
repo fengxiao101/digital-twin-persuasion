@@ -37,7 +37,7 @@ PRICES = {
     "claude-sonnet-5-5": {"in": 2.00, "out": 10.00},
     "claude-opus-5-5": {"in": 4.00, "out": 20.00},
 }
-CACHE_WRITE_MULT, CACHE_READ_MULT = 2.0, 0.10  # 1-hour cache writes cost 2x input
+CACHE_WRITE_5M_MULT, CACHE_WRITE_1H_MULT, CACHE_READ_MULT = 1.25, 2.0, 0.10
 
 
 def load_dotenv(path: Path = ROOT / ".env") -> None:
@@ -65,18 +65,25 @@ class Ledger:
     tokens: dict[str, dict[str, int]] = field(default_factory=dict)
 
     def add(self, model: str, usage: Any) -> None:
-        t = self.tokens.setdefault(model, {"in": 0, "out": 0, "cache_write": 0, "cache_read": 0})
-        t["in"] += usage.input_tokens or 0
-        t["out"] += usage.output_tokens or 0
-        t["cache_write"] += getattr(usage, "cache_creation_input_tokens", 0) or 0
-        t["cache_read"] += getattr(usage, "cache_read_input_tokens", 0) or 0
+        t = self.tokens.setdefault(model, {"in": 0, "out": 0, "cache_write_5m": 0,
+                                           "cache_write_1h": 0, "cache_read": 0})
+        u = usage if isinstance(usage, dict) else usage.model_dump()
+        t["in"] += u.get("input_tokens") or 0
+        t["out"] += u.get("output_tokens") or 0
+        t["cache_read"] += u.get("cache_read_input_tokens") or 0
+        split = u.get("cache_creation") or {}
+        one_hour = split.get("ephemeral_1h_input_tokens") or 0
+        t["cache_write_1h"] += one_hour
+        # Writes not broken down by lifetime are counted as 5-minute writes.
+        t["cache_write_5m"] += (u.get("cache_creation_input_tokens") or 0) - one_hour
 
     def cost(self) -> float:
         total = 0.0
         for model, t in self.tokens.items():
             p = PRICES.get(model, PRICES["claude-opus-5-5"])
             total += (t["in"] * p["in"] + t["out"] * p["out"]
-                      + t["cache_write"] * p["in"] * CACHE_WRITE_MULT
+                      + t["cache_write_5m"] * p["in"] * CACHE_WRITE_5M_MULT
+                      + t["cache_write_1h"] * p["in"] * CACHE_WRITE_1H_MULT
                       + t["cache_read"] * p["in"] * CACHE_READ_MULT) / 1e6
         return total
 
