@@ -5,11 +5,13 @@ that person would? Eighty AI agents, most built from real people's survey
 answers, try to talk each other into giving to charity: every one against
 every one.**
 
-> **Status: research prototype, one full run (2026-12-19).** 80 agents,
-> 7,033 conversations, none failed; $13.52 for the main run. Six of seven
+> **Status: research prototype, two studies (2026-12-19).** The round-robin:
+> 80 agents, 7,033 conversations, none failed, $13.52; six of seven
 > pre-registered hypotheses held and one failed, and the failure is the most
-> important result. One model (Claude Haiku 5.5) at one setting: treat this as
-> a careful first measurement, not a settled answer.
+> important result. A follow-up, the replay test, checks that failure against
+> 982 real people's own chats and donations ($1.03). One model (Claude Haiku
+> 5.5) at one setting: treat this as a careful first measurement, not a
+> settled answer.
 
 ## What it does
 
@@ -118,6 +120,96 @@ rest is chat-to-chat noise.
 | H5. Twins' Big Five tracks their human's | Held for 5 of 5 traits |
 | H6. Twins are less varied than people | Held on every measure |
 
+## Follow-up: does a twin give the way its person gave?
+
+Finding 3 left a gap: the Twin-2K people never played the chat game, so a
+twin's chat donation was compared with a *different* task, the dictator game.
+Two follow-ups close it. Both were pre-registered in
+[HYPOTHESES-replay.md](HYPOTHESES-replay.md) before any of their data existed.
+
+**First, a free ceiling check: how much could any twin match?**
+[`scripts/ceiling.py`](scripts/ceiling.py) uses human data only. A ridge
+regression predicts each held-out behavior from the same survey answers a
+persona contains (out of sample, people kept within folds):
+
+| Held-out behavior | The survey predicts it at | Twins achieved |
+|---|---|---|
+| Big Five test | r = 0.63 to 0.86 | 0.37 to 0.73 |
+| Money games (dictator, trust, ultimatum) | r = 0.17 to 0.26 | 0.17 to 0.29 (their own answers to the games) |
+| PersuasionForGood donation | ρ = 0.19 | see the replay test |
+
+When twins answer the money games directly, they are as accurate as a
+regression on their persona: the information to do better is not in the
+questionnaires. On the Big Five they fall short of what the persona holds.
+And real people are far more consistent than their questionnaires explain:
+in PersuasionForGood, the 113 people who chatted more than once gave
+consistently across chats (ICC 0.66; first vs second chat ρ = 0.56), while
+their questionnaires predict their giving at only 0.19.
+
+**Then, the replay test: same person, same words.** For each of 982 real
+PersuasionForGood chats, a twin is built from the real persuadee's
+questionnaires (Big Five, moral foundations, values, decision style,
+demographics). It reads the messages that person's real persuader wrote, one
+at a time, replies to each, and then decides how much of its $2 to give. Its
+donation is compared with what the person really gave. The script is cut
+before anything that could leak the answer: a persuader message is shown only
+if the person had not yet said anything about money, giving or charity,
+because later messages answer it ("thank you for your $0.20!"). A
+persona-less agent reads the same scripts as a control.
+
+**7. Twins match their people slightly, at half what their survey allows.**
+Across chats, twin donations rank with real donations at ρ = 0.09 (CI 0.01 to
+0.17); the persona-less control on the same scripts gets −0.03. The twin's
+edge, +0.12 (CI 0.02 to 0.21, p = 0.017), does not survive Holm correction
+across the test's eight comparisons (p = 0.07). A plain regression on the
+same answers does twice as well (0.19), and people match themselves at 0.56.
+The conversation added nothing: deciding with no chat at all, twins matched
+just as well (0.10).
+
+<img src="docs/images/replay_fig1_match.png" alt="Dot-and-interval chart of how well four sources rank 982 chats like the real donations. Survey regression about 0.19, twin with no chat about 0.10, persona-less agent about minus 0.03, twin with the chat about 0.09. A dashed line far to the right marks real people's consistency with themselves, about 0.56.">
+
+**8. Twins turn personality into a rule.** Among the same 747 people,
+agreeable, caring and universalist twins gave much more (ρ = +0.53 to +0.59
+with those traits), while those traits barely moved the real people (+0.06 to
++0.17). Twins show personality *more* clearly than people do. What they miss
+is that real giving mostly depends on things the questionnaires do not
+capture. The twins' trait effects line up only loosely with the people's
+(profile correlation +0.33, CI −0.14 to +0.66).
+
+<img src="docs/images/replay_fig3_traits.png" width="460" alt="Scatter plot of 23 traits: each trait's correlation with donation among real people on the x-axis and among their twins on the y-axis. Real-people values cluster near zero; twin values spread up to about 0.6. Universalism, agreeableness, benevolence and care sit far above the diagonal.">
+
+**9. Too generous and too alike, again.** The median twin gave 50 cents;
+the median person gave 4. 96% of twins gave something, against 52% of
+people, so whether a twin gave anything at all agreed with its person in only
+53% of chats, about a coin flip. Twin donations spread about half as much as
+real ones (SD 30 against 55 cents). Without a persona the agents were even
+more uniform: 77% of them gave exactly 50 cents. The weak match is not twin
+noise: replaying the same chat ranks the twins the same way (ρ = 0.82).
+
+<img src="docs/images/replay_fig2_distribution.png" alt="Histogram of donations in 10-cent bins. Real people pile up at zero (over half) with smaller peaks at 50 and 100 cents and a few full 200-cent gifts. Twins spread between 20 and 110 cents with almost no zeros. Persona-less agents sit mostly at 50 cents.">
+
+| Pre-registered ([HYPOTHESES-replay.md](HYPOTHESES-replay.md)) | Result |
+|---|---|
+| R1. The persona adds individual information beyond the script | Held before correction (+0.12, p = 0.017); **not after** (Holm p = 0.07) |
+| R2. Twins do not beat the survey regression | Held (0.09 against 0.19) |
+| R3. Twins are too alike and too generous | Held (SD 30 vs 55 cents; median 50 vs 4) |
+| R4. Trait effects: right direction, exaggerated | Exaggerated, held (agreeableness +0.58 vs +0.16, care +0.53 vs +0.17); same direction across traits **not shown** |
+| R5. Twins are more consistent than people across chats | **Not shown** (0.72 vs 0.56, CI of the difference −0.04 to +0.35) |
+
+Two departures from the plan, both conservative or neutral: the Holm family
+has eight tests, not five (R3 and R4 have parts), and R5's reference value was
+pre-registered as 0.66 from file order; the analysis compares both on the same
+chats in the order they happened (0.56). Neither changes a conclusion.
+
+**What this means for the redesign.** The twins already show personality
+differences clearly; too clearly. The gap is matching *the person*, and the
+ceiling check says where it comes from: questionnaires hold little of what
+makes one person give more than another. The next designs should give twins
+evidence of what their person actually did (choices, past behavior) rather
+than more questionnaire scores, and should be judged against the survey
+regression and against people's consistency with themselves, not against
+zero.
+
 ## Why it matters
 
 - **AI stand-ins for people are being built now.** Stanford researchers built
@@ -150,6 +242,10 @@ conversation it was never asked about.
 - **72 twins detect large effects only.** A trait that "did not matter" here
   may matter a little.
 - **The money is hypothetical** and the topic is one charity.
+- **The replay twin's persuader is a fixed script.** It cannot answer what
+  the twin says, and early messages sometimes answer small talk the twin
+  never made. Twin and control read the same scripts, so this affects both;
+  39% of scripts end before the persuader asks for money.
 
 ## How it works
 
@@ -188,8 +284,9 @@ flowchart LR
 - **Cheap and resumable.** Personas and each growing conversation sit in the
   prompt cache, so 96% of input tokens were read from cache at a tenth of
   the price. Every response is stored, so an interrupted run restarts where it
-  stopped. The main run made 77,031 API calls for $13.52; all runs, including
-  the dropped designs, cost about $19.
+  stopped. The main run made 77,031 API calls for $13.52; the replay test's
+  full run made 8,914 calls for $1.03; all runs, including the dropped
+  designs and pilots, cost about $20.
 
 ## How the design got here
 
@@ -220,7 +317,7 @@ conversation outcome was looked at.
 
 ## Verified so far
 
-35 automated tests pass (2026-12-19). They show that:
+58 automated tests pass (2026-12-19). They show that:
 
 - **No answer leaks.** Personas never contain the held-out Big Five items,
   risk lotteries or money games, checked on many personas against phrases
@@ -236,6 +333,11 @@ conversation outcome was looked at.
   never share a cached answer.
 - **Failures are missing, not zero.** A refused or unparseable chat is
   recorded as missing; out-of-range donations are clamped and flagged.
+- **The replay test cannot leak the answer.** A test re-derives the script
+  cut independently for all 1,017 chats: no shown message follows anything
+  the person said about money, giving or charity. Changing every recorded
+  donation leaves every persona unchanged, and the donation never appears in
+  any request.
 - **The statistics find what is there, and only that.** On simulated
   matrices with known answers they recover persuader, listener and noise
   variance, detect a planted self-play effect, report near-zero reliability
@@ -243,12 +345,18 @@ conversation outcome was looked at.
   when listener and persuader effects are equal.
 
 The run itself: all 6,400 pairs present exactly once, 633 replicated, every
-chat with 8 messages, no message cut, 3 of 7,033 donations clamped.
+chat with 8 messages, no message cut, 3 of 7,033 donations clamped. The
+replay run: 2,794 records (982 twin chats, 982 control chats, 83 replicates,
+747 no-chat baselines), none failed, none clamped, no reply cut.
 
 Audits during the build found and fixed: persona-less agents merged into
 one by the response cache, a column-name collision that put a 0–100 score
 where a $0–5 amount belonged, messages cut mid-sentence in the first pilot,
-and cache writes priced at the wrong rate.
+and cache writes priced at the wrong rate. In the replay test: a twin
+introducing itself by its player code (pilot; the prompt now says the code is
+not a name), a no-chat record overwriting a chat's script details, and a
+bootstrap that let a person drawn twice pair a chat with its own copy (its
+interval excluded its own estimate). Each has a regression test.
 
 ## Next: reversing it
 
@@ -276,9 +384,13 @@ out-persuades the other. This study was designed to feed it:
 | [`twins/survey.py`](twins/survey.py) | Big Five and money-game questionnaires for agents |
 | [`twins/persuasion_analysis.py`](twins/persuasion_analysis.py) | Every number and figure in this README |
 | [`twins/llm.py`](twins/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
+| [`twins/p4g.py`](twins/p4g.py), [`twins/replay.py`](twins/replay.py) | The replay test: PersuasionForGood personas, leak-free scripts, the twin's turn loop |
+| [`twins/replay_analysis.py`](twins/replay_analysis.py) | Every replay-test number and figure in this README |
+| [`scripts/ceiling.py`](scripts/ceiling.py) | Free checks: survey predictability, people's own consistency, power |
 | [`scripts/human_benchmark.py`](scripts/human_benchmark.py) | What predicts persuasion among real people |
 | [`runs/persuasion/main/`](runs/persuasion/main/) | The full run: every conversation, survey and baseline, plus the analysis |
-| [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md) | The design, its logic checks, and what was predicted before the data |
+| [`runs/replay/main/`](runs/replay/main/) | The replay test: every record, plus the analysis |
+| [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md), [`HYPOTHESES-replay.md`](HYPOTHESES-replay.md) | The design, its logic checks, and what was predicted before the data |
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -289,6 +401,9 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 echo "ANTHROPIC_API_KEY=..." > .env                                      # git-ignored
 .venv/bin/python scripts/run_persuasion.py --run main --n-twins 72 --n-controls 8
 .venv/bin/python scripts/analyze_persuasion.py runs/persuasion/main
+.venv/bin/python scripts/ceiling.py                                      # free, no key
+.venv/bin/python scripts/run_replay.py --fake --n-chats 40               # offline dry run
+.venv/bin/python scripts/run_replay.py --run main && .venv/bin/python scripts/analyze_replay.py runs/replay/main
 ```
 
 See [CLAUDE.md](CLAUDE.md) for the conventions this code follows.

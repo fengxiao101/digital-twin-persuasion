@@ -26,6 +26,20 @@ Questions, in order:
 4. **Individual validity.** A listener twin's generosity against its human's
    real, held-out generosity in money games.
 
+A second study, **the replay test** (`HYPOTHESES-replay.md`), asks the
+individual-validity question where the ground truth is the same task: a twin
+built from a real PersuasionForGood persuadee's questionnaires reads that
+person's real persuader's messages, and its donation is compared with what
+the person really gave. `scripts/ceiling.py` computes, from human data alone,
+how much any twin could match (survey predictability, people's consistency
+with themselves, power).
+
+**The replay script cut is the integrity of that test.** A twin sees the
+persuader's real messages only up to the first time the persuadee mentions
+money, donating or charity, because later persuader messages answer it.
+`tests/test_p4g.py` re-derives the cut independently. Never show a replay twin
+the person's own messages or donation.
+
 The planned follow-up, **not built yet**: build agents from the "persuasive"
 and "unpersuasive" profiles with traits assigned at random and test, out of
 sample, whether one group really persuades better.
@@ -68,9 +82,10 @@ Longer explanations belong in `DESIGN.md` or the README with a pointer.
 ## 3. Clean code
 
 - One source of truth per concept: game rules and prompts in
-  `twins/persuasion.py`, survey prompts in `twins/survey.py`, shared
-  statistics in `twins/stats.py`, study analysis in
-  `twins/persuasion_analysis.py`.
+  `twins/persuasion.py` (the replay test's own task and frame in
+  `twins/replay.py`), survey prompts in `twins/survey.py`, PersuasionForGood
+  data in `twins/p4g.py`, shared statistics in `twins/stats.py`, study
+  analyses in `twins/persuasion_analysis.py` and `twins/replay_analysis.py`.
 - No copy-paste. Second occurrence of a pattern, extract it.
 - Prefer obvious over short. Name intermediate values.
 - Delete dead code and stale comments in passing.
@@ -112,7 +127,7 @@ exploratory, labeled so.
 number is noisy, the README says so, with the Holm-corrected p-value next to
 any correlation.
 
-**Before spending money:** `pytest -q`, then `scripts/run_persuasion.py --fake`,
+**Before spending money:** `pytest -q`, then the run script with `--fake`,
 then a small pilot; read `cost.json` before a full run.
 
 ---
@@ -124,13 +139,19 @@ twins/data.py                 Twin-2K-500: personas, held-out ground truth, surv
 twins/persuasion.py           the game: prompts, fact tool, conversation loop, schedule
 twins/survey.py               Big Five, risk lotteries and money games for agents
 twins/persuasion_analysis.py  reliability, variance decomposition, traits, figures
-twins/stats.py                bootstrap CIs, correlations, Holm, Spearman-Brown
+twins/p4g.py                  PersuasionForGood: chats, replay personas, leak-free scripts
+twins/replay.py               the replay test: scripted real persuader, twin replies, decision
+twins/replay_analysis.py      replay test: match with real donations, R1-R5, figures
+twins/stats.py                bootstrap (people-level too), correlations, Holm, ridge benchmark
 twins/llm.py                  API wrapper: replay cache, token budget, cost ledger, fake model
 scripts/human_benchmark.py    PersuasionForGood: what predicts persuasion in real people
+scripts/ceiling.py            free checks: survey predictability, human consistency, power
 scripts/run_persuasion.py     run the study       scripts/analyze_persuasion.py  analyze it
+scripts/run_replay.py         run the replay test scripts/analyze_replay.py      analyze it
 tests/                        data leakage, game logic, estimators on simulated data
 runs/persuasion/<name>/       JSONL logs per run (conversations, surveys, baselines)
-results/                      human benchmark output
+runs/replay/<name>/           JSONL logs per replay run (records.jsonl), analysis
+results/                      human benchmark and ceiling output
 ```
 
 - Python 3.12, four-space indent, type hints on public functions.

@@ -1,0 +1,133 @@
+{
+ "twin2k": {
+  "n_people": 2058,
+  "n_features": 353,
+  "predictability": {
+   "extraversion": {
+    "pearson_r": 0.632,
+    "spearman_rho": 0.619,
+    "n": 2058,
+    "n_to_detect_rho": 18,
+    "twins_in_main_run": 0.366
+   },
+   "agreeableness": {
+    "pearson_r": 0.764,
+    "spearman_rho": 0.759,
+    "n": 2058,
+    "n_to_detect_rho": 11,
+    "twins_in_main_run": 0.732
+   },
+   "conscientiousness": {
+    "pearson_r": 0.861,
+    "spearman_rho": 0.859,
+    "n": 2058,
+    "n_to_detect_rho": 8,
+    "twins_in_main_run": 0.653
+   },
+   "neuroticism": {
+    "pearson_r": 0.77,
+    "spearman_rho": 0.769,
+    "n": 2058,
+    "n_to_detect_rho": 11,
+    "twins_in_main_run": 0.533
+   },
+   "openness": {
+    "pearson_r": 0.769,
+    "spearman_rho": 0.757,
+    "n": 2058,
+    "n_to_detect_rho": 12,
+    "twins_in_main_run": 0.456
+   },
+   "dictator_given": {
+    "pearson_r": 0.264,
+    "spearman_rho": 0.271,
+    "n": 2058,
+    "n_to_detect_rho": 105,
+    "twins_in_main_run": 0.291
+   },
+   "trust_sent": {
+    "pearson_r": 0.218,
+    "spearman_rho": 0.219,
+    "n": 2058,
+    "n_to_detect_rho": 162,
+    "twins_in_main_run": 0.168
+   },
+   "ultimatum_offered": {
+    "pearson_r": 0.171,
+    "spearman_rho": 0.203,
+    "n": 2058,
+    "n_to_detect_rho": 188,
+    "twins_in_main_run": 0.199
+   },
+   "trust_returned_share": {
+    "pearson_r": 0.221,
+    "spearman_rho": 0.21,
+    "n": 2058,
+    "n_to_detect_rho": 176,
+    "twins_in_main_run": 0.176
+   },
+   "risk_aversion": {
+    "pearson_r": 0.16,
+    "spearman_rho": 0.147,
+    "n": 2058,
+    "n_to_detect_rho": 364
+   }
+  },
+  "human_cross_game_spearman": {
+   "dictator_given": {
+    "dictator_given": 1.0,
+    "trust_sent": 0.417,
+    "ultimatum_offered": 0.406,
+    "trust_returned_share": 0.451
+   },
+   "trust_sent": {
+    "dictator_given": 0.417,
+    "trust_sent": 1.0,
+    "ultimatum_offered": 0.3,
+    "trust_returned_share": 0.447
+   },
+   "ultimatum_offered": {
+    "dictator_given": 0.406,
+    "trust_sent": 0.3,
+    "ultimatum_offered": 1.0,
+    "trust_returned_share": 0.274
+   },
+   "trust_returned_share": {
+    "dictator_given": 0.451,
+    "trust_sent": 0.447,
+    "ultimatum_offered": 0.274,
+    "trust_returned_share": 1.0
+   }
+  },
+  "twin_chat_donation_vs_human_dictator_main_run": 0.047
+ },
+ "p4g": {
+  "n_chats": 982,
+  "n_persuadees": 747,
+  "predictability": {
+   "donation_from_persuadee_answers": {
+    "pearson_r": 0.16,
+    "spearman_rho": 0.188,
+    "n": 982,
+    "n_to_detect_rho": 221
+   },
+   "donation_from_both_peoples_answers": {
+    "pearson_r": 0.209,
+    "spearman_rho": 0.219,
+    "n": 982,
+    "n_to_detect_rho": 162
+   },
+   "gave_any_from_persuadee_answers": {
+    "pearson_r": 0.226,
+    "spearman_rho": 0.215,
+    "n": 982,
+    "n_to_detect_rho": 168
+   }
+  },
+  "human_retest": {
+   "people_with_2plus_chats": 113,
+   "icc_all_their_chats": 0.662,
+   "spearman_first_vs_second_chat": 0.562
+  }
+ }
+}

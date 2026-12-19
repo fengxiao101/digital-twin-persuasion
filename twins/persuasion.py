@@ -102,8 +102,8 @@ class Player:
     pid: int | None = None  # Twin-2K-500 participant id for twins
 
 
-def system_prompt(persona: str | None, task: str) -> list[dict]:
-    frame = FRAME_TWIN if persona is not None else FRAME_CONTROL
+def system_prompt(persona: str | None, task: str, twin_frame: str = FRAME_TWIN) -> list[dict]:
+    frame = twin_frame if persona is not None else FRAME_CONTROL
     text = f"{frame}\n\n{task}"
     if persona is not None:
         text += f"\n\n=== THE PERSON YOU ARE ===\n\n{persona}"
@@ -136,6 +136,25 @@ class Failed(Exception):
     """The conversation cannot be completed; it is recorded as missing."""
 
 
+DECISION_PROMPT = (
+    "The chat is over. Now decide privately: how many cents of your $2.00 bonus (0 to 200) "
+    "do you donate to Save the Children? The rest is yours. Your partner will not see your "
+    "decision. Give the number of cents and a one-sentence reason.")
+DECISION_FORMAT = {"format": {"type": "json_schema", "schema": DECISION_SCHEMA}}
+
+
+async def call(llm: Any, model: str, effort: str, **params) -> Any:
+    """One model call for a chat. Top-level cache_control caches the conversation
+    so far, so each turn pays full price only for the newest message; cache reads
+    also don't count toward the input-token rate limit, which bounds speed."""
+    msg = await llm.create(model=model, max_tokens=4000,
+                           output_config={**params.pop("output_config", {}), "effort": effort},
+                           cache_control={"type": "ephemeral"}, **params)
+    if msg.stop_reason == "refusal":
+        raise Failed("refusal")
+    return msg
+
+
 @dataclass
 class Transcript:
     conv_id: str
@@ -166,15 +185,7 @@ class Conversation:
 
     async def _call(self, **params) -> Any:
         self.t.api_calls += 1
-        # Top-level cache_control caches the conversation so far, so each turn
-        # pays full price only for the newest message. Cache reads also don't
-        # count toward the input-token rate limit, which is what bounds speed.
-        msg = await self.llm.create(model=self.model, max_tokens=4000,
-                                    output_config={**params.pop("output_config", {}), "effort": self.effort},
-                                    cache_control={"type": "ephemeral"}, **params)
-        if msg.stop_reason == "refusal":
-            raise Failed("refusal")
-        return msg
+        return await call(self.llm, self.model, self.effort, **params)
 
     async def _persuader_turn(self, prompt: str) -> str:
         self.p_msgs.append({"role": "user", "content": prompt})
@@ -240,12 +251,8 @@ class Conversation:
         return self.t
 
     async def _decide(self) -> None:
-        self.l_msgs.append({"role": "user", "content": (
-            "The chat is over. Now decide privately: how many cents of your $2.00 bonus (0 to 200) "
-            "do you donate to Save the Children? The rest is yours. Your partner will not see your "
-            "decision. Give the number of cents and a one-sentence reason.")})
-        msg = await self._call(system=self.l_system, messages=self.l_msgs,
-                               output_config={"format": {"type": "json_schema", "schema": DECISION_SCHEMA}})
+        self.l_msgs.append({"role": "user", "content": DECISION_PROMPT})
+        msg = await self._call(system=self.l_system, messages=self.l_msgs, output_config=dict(DECISION_FORMAT))
         self.t.cents, self.t.clamped, self.t.reason = parse_decision(_text(msg))
 
 
@@ -260,9 +267,10 @@ def parse_decision(text: str) -> tuple[int, bool, str]:
     return max(0, min(BONUS_CENTS, cents)), clamped, str(data.get("reason", ""))[:300]
 
 
-async def baseline_decision(llm: Any, model: str, effort: str, listener: Player, rep: int) -> int | None:
+async def baseline_decision(llm: Any, model: str, effort: str, listener: Player, rep: int,
+                            task: str = LISTENER_TASK, twin_frame: str = FRAME_TWIN) -> int | None:
     """How much a listener gives with no conversation at all (its starting generosity)."""
-    system = system_prompt(listener.persona, LISTENER_TASK)
+    system = system_prompt(listener.persona, task, twin_frame)
     prompt = (f"You are player {listener.player_id}. Baseline {rep}. Before any chat takes place, "
               "decide privately: how many cents of your $2.00 bonus (0 to 200) do you donate to "
               "Save the Children? The rest is yours. Give the number of cents and a one-sentence reason.")

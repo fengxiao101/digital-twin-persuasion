@@ -1,0 +1,22 @@
+[     0s] 982 chats, 747 people, 83 replicated, 2794 jobs, model claude-haiku-5-5 | calls=0 replayed=0 usd=0.00
+[    15s] jobs 139/2794 | calls=434 replayed=0 usd=0.06
+[    67s] jobs 278/2794 | calls=856 replayed=0 usd=0.13
+[    83s] jobs 417/2794 | calls=1335 replayed=0 usd=0.19
+[   135s] jobs 556/2794 | calls=1787 replayed=0 usd=0.26
+[   187s] jobs 695/2794 | calls=2248 replayed=0 usd=0.32
+[   200s] jobs 834/2794 | calls=2669 replayed=0 usd=0.37
+[   250s] jobs 973/2794 | calls=3121 replayed=0 usd=0.43
+[   264s] jobs 1112/2794 | calls=3549 replayed=0 usd=0.48
+[   312s] jobs 1251/2794 | calls=3996 replayed=0 usd=0.53
+[   327s] jobs 1390/2794 | calls=4459 replayed=0 usd=0.58
+[   374s] jobs 1529/2794 | calls=4945 replayed=0 usd=0.64
+[   387s] jobs 1668/2794 | calls=5352 replayed=0 usd=0.68
+[   430s] jobs 1807/2794 | calls=5752 replayed=0 usd=0.73
+[   444s] jobs 1946/2794 | calls=6179 replayed=0 usd=0.77
+[   487s] jobs 2085/2794 | calls=6615 replayed=0 usd=0.81
+[   502s] jobs 2224/2794 | calls=7077 replayed=0 usd=0.86
+[   542s] jobs 2363/2794 | calls=7518 replayed=0 usd=0.90
+[   558s] jobs 2502/2794 | calls=7988 replayed=0 usd=0.95
+[   572s] jobs 2641/2794 | calls=8431 replayed=0 usd=0.99
+[   611s] jobs 2780/2794 | calls=8885 replayed=0 usd=1.03
+[   618s] finished | calls=8914 replayed=0 usd=1.03

@@ -29,38 +29,17 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from twins.stats import holm  # noqa: E402
+from twins.p4g import P4G  # noqa: E402
+from twins.stats import holm, icc1  # noqa: E402
 
 BIG5 = ["extrovert", "agreeable", "conscientious", "neurotic", "open"]
 OTHER = ["care", "fairness", "loyalty", "authority", "purity", "benevolence", "universalism",
          "power", "achievement", "rational", "intuitive"]
 RNG = np.random.default_rng(0)
-BONUS = 2.0  # dollars a persuadee could give, per the original task
 
 
 def load() -> pd.DataFrame:
-    info = pd.read_csv(ROOT / "data" / "raw" / "p4g" / "full_info.csv")
-    er = info[info.B4 == 0].set_index("B2")
-    ee = info[info.B4 == 1].set_index("B2")
-    cols = [c for c in info.columns if c.endswith(".x")]
-    d = er[["B3"] + cols].add_prefix("er_").join(ee[["B3", "B6"] + cols].add_prefix("ee_"), how="inner")
-    d = d.rename(columns=lambda c: c.replace(".x", ""))
-    raw = d["ee_B6"].astype(float)
-    d["gave_any"] = (raw > 0).astype(float)
-    d["donation"] = raw.where(raw <= BONUS)                      # main: impossible values dropped
-    d["donation_cents_rule"] = np.where(raw > BONUS, raw / 100.0, raw).clip(0, BONUS)  # robustness
-    return d
-
-
-def icc1(groups: list[np.ndarray]) -> float:
-    """One-way random-effects ICC(1): share of variance that lies between people."""
-    groups = [g for g in groups if len(g) >= 2]
-    k = np.mean([len(g) for g in groups])
-    allv = np.concatenate(groups)
-    grand = allv.mean()
-    msb = sum(len(g) * (g.mean() - grand) ** 2 for g in groups) / (len(groups) - 1)
-    msw = sum(((g - g.mean()) ** 2).sum() for g in groups) / (len(allv) - len(groups))
-    return float((msb - msw) / (msb + (k - 1) * msw))
+    return P4G().pairs()
 
 
 def reliability(d: pd.DataFrame, outcome: str) -> dict:
