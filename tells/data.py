@@ -84,12 +84,23 @@ HUMAN_COVARIATES = {
 }
 
 
+P4G_URL = "https://gitlab.com/ucdavisnlp/persuasionforgood/-/raw/master/data/FullData/{}"
+P4G_FILES = ["full_info.csv", "full_dialog.csv"]
+
+
 def download() -> None:
-    """Fetch the files we use from Hugging Face into data/raw (idempotent)."""
+    """Fetch Twin-2K-500 (Hugging Face) and PersuasionForGood (GitLab) into
+    data/raw. Idempotent: files already present are skipped."""
+    from urllib.request import urlretrieve
+
     from huggingface_hub import hf_hub_download
     for f in RAW_FILES:
         if not (RAW / f).exists():
             hf_hub_download(REPO_ID, f, repo_type="dataset", local_dir=str(RAW))
+    (RAW / "p4g").mkdir(parents=True, exist_ok=True)
+    for f in P4G_FILES:
+        if not (RAW / "p4g" / f).exists():
+            urlretrieve(P4G_URL.format(f), RAW / "p4g" / f)
 
 
 @dataclass(frozen=True)
