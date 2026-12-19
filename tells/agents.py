@@ -267,8 +267,11 @@ class LLMAgent:
         self.persona = persona
         self.effort = effort
         self.group = group  # "twin" or "control"
+        # 1 h cache lifetime: a throttled agent may wait minutes between calls,
+        # and re-writing a ~7k-token persona each time would cost more and eat
+        # into the input-token rate limit.
         self.system = [{"type": "text", "text": system_prompt(persona),
-                        "cache_control": {"type": "ephemeral"}}]
+                        "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
         self.notebook = ""
         self.observed: dict[str, list[HandRecord]] = {}  # opponent -> hands seen
         self.tournament_total = 0

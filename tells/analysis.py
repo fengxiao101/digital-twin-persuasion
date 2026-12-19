@@ -262,6 +262,55 @@ def learning_curve(matches: pd.DataFrame, t: pd.DataFrame) -> pd.DataFrame:
     return o.groupby(["round_no", "group"]).cph.mean().unstack()
 
 
+def item_level(run: dict) -> dict:
+    """Twin's 44 Big Five answers against its own human's, item by item.
+
+    Two yardsticks:
+      * baseline: always answering the most common answer among all 2,058 humans
+      * lineup: rank of the twin's own human among all sampled humans when
+        humans are sorted by how closely their 44 answers match the twin's
+        (rank 1 = the twin is closest to its own person; chance = middle)
+    """
+    from .data import Twin2K
+    data = Twin2K()
+    items = [it.item_id for it in data.bfi_items()]
+    pre = run["surveys"][run["surveys"].when == "pre"].set_index("player")
+    twins = [p for p in run["players"] if p["group"] == "twin" and p["player"] in pre.index]
+    if not twins:
+        return {}
+    human = {p["player"]: np.array([data.num.at[p["pid"], i] for i in items], float) for p in twins}
+    twin = {p["player"]: np.array([pre.at[p["player"], "bfi"].get(i, np.nan) for i in items], float)
+            for p in twins}
+    mode = data.num[items].mode().iloc[0].values.astype(float)
+    exact = np.mean([np.nanmean(twin[k] == human[k]) for k in human])
+    within1 = np.mean([np.nanmean(np.abs(twin[k] - human[k]) <= 1) for k in human])
+    base_exact = np.mean([np.mean(mode == human[k]) for k in human])
+    base_within1 = np.mean([np.mean(np.abs(mode - human[k]) <= 1) for k in human])
+    keys = list(human)
+    H = np.vstack([human[k] for k in keys])
+    ranks = []
+    for i, k in enumerate(keys):
+        t = twin[k]
+        ok = np.isfinite(t)
+        if ok.sum() < 10:
+            continue
+        dist = np.abs(H[:, ok] - t[ok]).mean(axis=1)  # mean absolute difference per human
+        ranks.append(int((dist < dist[i]).sum() + 1))
+    ranks = np.array(ranks)
+    # controls (no persona) answer the same for everyone, so they set the floor
+    ctrl = [p["player"] for p in run["players"] if p["group"] == "control" and p["player"] in pre.index]
+    ctrl_exact = (np.mean([np.mean([np.nanmean(np.array([pre.at[c, "bfi"].get(i, np.nan) for i in items], float)
+                                                     == human[k]) for k in human]) for c in ctrl])
+                  if ctrl else float("nan"))
+    return {"exact": float(exact), "within_one": float(within1),
+            "baseline_mode_exact": float(base_exact), "baseline_mode_within_one": float(base_within1),
+            "control_exact": float(ctrl_exact),
+            "lineup_size": len(keys), "lineup_median_rank": float(np.median(ranks)),
+            "lineup_top1": float(np.mean(ranks == 1)), "lineup_top10pct": float(np.mean(ranks <= max(1, len(keys) // 10))),
+            "lineup_chance_median": (len(keys) + 1) / 2,
+            "twin_distinct_profiles": int(len({tuple(np.nan_to_num(v)) for v in twin.values()}))}
+
+
 def analyze(run_dir: Path, out_dir: Path | None = None) -> dict:
     run = load(run_dir)
     t = build_table(run)
@@ -284,6 +333,7 @@ def analyze(run_dir: Path, out_dir: Path | None = None) -> dict:
         "agreement_with_nash": {g: float(t.loc[t.group == g, "tb_eq_agreement"].mean()) for g in ("twin", "control")},
         "overdispersion": overdispersion(t),
         "fidelity": fidelity(t),
+        "item_level": item_level(run),
         "behavioral_validity": {
             "human_risk_vs_aggression": corr(t.loc[t.group == "twin", "human_risk_aversion"],
                                              t.loc[t.group == "twin", "tb_aggression"], "spearman"),

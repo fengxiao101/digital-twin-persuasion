@@ -20,6 +20,8 @@ import json
 import os
 import random
 import sqlite3
+import time
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,7 +37,7 @@ PRICES = {
     "claude-sonnet-5-5": {"in": 2.00, "out": 10.00},
     "claude-opus-5-5": {"in": 4.00, "out": 20.00},
 }
-CACHE_WRITE_MULT, CACHE_READ_MULT = 1.25, 0.10
+CACHE_WRITE_MULT, CACHE_READ_MULT = 2.0, 0.10  # 1-hour cache writes cost 2x input
 
 
 def load_dotenv(path: Path = ROOT / ".env") -> None:
@@ -103,15 +105,54 @@ class ReplayCache:
         self.db.commit()
 
 
-class LLM:
-    """Async client with replay cache, concurrency limit and cost ledger."""
+class TokenBudget:
+    """Sliding one-minute window on input tokens, to stay under the account's
+    input-tokens-per-minute rate limit. Cache reads don't count toward that
+    limit; uncached input and cache writes do."""
 
-    def __init__(self, cache_path: Path, concurrency: int = 16, max_retries: int = 8) -> None:
+    def __init__(self, per_minute: int) -> None:
+        self.limit = per_minute
+        self.events: deque[list[float]] = deque()  # [timestamp, tokens]
+
+    async def acquire(self, tokens: int) -> list[float]:
+        while True:
+            now = time.monotonic()
+            while self.events and now - self.events[0][0] > 60:
+                self.events.popleft()
+            used = sum(e[1] for e in self.events)
+            if used + tokens <= self.limit or not self.events:
+                event = [now, float(tokens)]
+                self.events.append(event)
+                return event
+            await asyncio.sleep(0.25)
+
+
+class LLM:
+    """Async client with replay cache, concurrency limit, input-token budget
+    and cost ledger."""
+
+    CHARS_PER_TOKEN = 3.0      # conservative: overestimating only slows us down
+    WARM_SECONDS = 50 * 60     # prefixes are cached with a 1 h TTL; treat them as warm for 50 min
+    TRANSIENT = (anthropic.RateLimitError, anthropic.APIConnectionError,
+                 anthropic.InternalServerError, anthropic.APITimeoutError)
+
+    def __init__(self, cache_path: Path, concurrency: int = 16, max_retries: int = 4,
+                 input_tokens_per_minute: int = 380_000) -> None:
         load_dotenv()
         self.client = anthropic.AsyncAnthropic(max_retries=max_retries, timeout=120.0)
         self.cache = ReplayCache(cache_path)
         self.sem = asyncio.Semaphore(concurrency)
+        self.budget = TokenBudget(input_tokens_per_minute)
+        self.warm: dict[str, float] = {}  # prefix hash -> last time it was written or read
         self.ledger = Ledger()
+
+    def _estimate(self, params: dict) -> tuple[int, str]:
+        prefix = json.dumps([params.get("tools"), params.get("system")], sort_keys=True, default=str)
+        pkey = hashlib.sha256(prefix.encode()).hexdigest()
+        rest = len(json.dumps(params.get("messages"), default=str))
+        warm = time.monotonic() - self.warm.get(pkey, -1e9) < self.WARM_SECONDS
+        chars = rest + (0 if warm else len(prefix))
+        return int(chars / self.CHARS_PER_TOKEN) + 100, pkey
 
     async def create(self, **params: Any) -> Message:
         """messages.create with replay. `params` must be JSON-serializable."""
@@ -120,10 +161,24 @@ class LLM:
         if hit is not None:
             self.ledger.cached_calls += 1
             return Message.model_validate(hit)
-        async with self.sem:
-            msg = await self.client.messages.create(**params)
+        estimate, pkey = self._estimate(params)
+        for attempt in range(12):
+            event = await self.budget.acquire(estimate)
+            try:
+                async with self.sem:
+                    msg = await self.client.messages.create(**params)
+                break
+            except self.TRANSIENT:
+                # GOTCHA: the SDK's own retries can run out during a long burst;
+                # back off here instead of crashing a multi-hour run.
+                await asyncio.sleep(min(60, 5 * 2 ** attempt) * (0.5 + random.random()))
+        else:
+            raise RuntimeError("API still failing after repeated retries")
+        u = msg.usage
+        event[1] = float((u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", 0) or 0))
+        self.warm[pkey] = time.monotonic()
         self.ledger.calls += 1
-        self.ledger.add(params["model"], msg.usage)
+        self.ledger.add(params["model"], u)
         self.cache.put(key, msg.model_dump(mode="json"))
         return msg
 
