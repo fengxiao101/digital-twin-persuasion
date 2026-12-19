@@ -3,9 +3,9 @@ import json
 
 from anthropic.types import Message
 
-from tells.agents import (TOOLS, HandRecord, LLMAgent, MatchSummary, Observation,
+from tells.poker.agents import (TOOLS, HandRecord, LLMAgent, MatchSummary, Observation,
                           describe_situation, system_prompt)
-from tells.leduc import new_hand
+from tells.poker.leduc import new_hand
 
 J1, J2, Q1, Q2, K1, K2 = range(6)
 

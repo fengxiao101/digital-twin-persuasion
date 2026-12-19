@@ -196,27 +196,27 @@ class FakeLLM:
     async def create(self, **params: Any) -> Message:
         self.requests.append(params)
         self.ledger.calls += 1
-        content: list[dict]
         fmt = (params.get("output_config") or {}).get("format")
+        tools = params.get("tools") or []
+        names = [t["name"] for t in tools]
+        last = params["messages"][-1]["content"]
+        after_tool = isinstance(last, list) and any(
+            isinstance(b, dict) and b.get("type") == "tool_result" for b in last)
         if fmt:
             content = [{"type": "text", "text": json.dumps(_fake_json(fmt["schema"], self.rng))}]
-            stop = "end_turn"
-        elif params.get("tools"):
-            tool_names = [t["name"] for t in params["tools"]]
-            last = params["messages"][-1]["content"]
-            already_scouted = isinstance(last, list) and any(
-                isinstance(b, dict) and b.get("type") == "tool_result" for b in last)
-            if "scout_opponent" in tool_names and not already_scouted and self.rng.random() < 0.2:
-                content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",
-                            "name": "scout_opponent", "input": {}}]
-            else:
-                content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",
-                            "name": "act", "input": {"action": self.rng.choice(["fold", "call", "raise"]),
-                                                     "reason": "fake"}}]
-            stop = "tool_use"
+        elif "act" in names:  # poker agent: must end with the act tool
+            pick = "scout_opponent" if (not after_tool and self.rng.random() < 0.2) else "act"
+            schema = next(t["input_schema"] for t in tools if t["name"] == pick)
+            content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",
+                        "name": pick, "input": _fake_json(schema, self.rng)}]
+        elif tools and not after_tool and self.rng.random() < 0.25:  # optional look-up, then text
+            t = self.rng.choice(tools)
+            content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",
+                        "name": t["name"], "input": _fake_json(t["input_schema"], self.rng)}]
         else:
-            content = [{"type": "text", "text": "ok"}]
-            stop = "end_turn"
+            n = self.rng.randint(5, 70)
+            content = [{"type": "text", "text": " ".join(["word"] * n)}]
+        stop = "tool_use" if any(b["type"] == "tool_use" for b in content) else "end_turn"
         return Message.model_validate({
             "id": "msg_fake", "type": "message", "role": "assistant", "model": params["model"],
             "content": content, "stop_reason": stop, "stop_sequence": None,
@@ -232,7 +232,7 @@ def _fake_json(schema: dict, rng: random.Random) -> Any:
     if t == "array":
         return [_fake_json(schema["items"], rng) for _ in range(2)]
     if t == "integer":
-        return rng.randint(schema.get("minimum", 1), schema.get("maximum", 5))
+        return rng.randint(schema.get("minimum", -20), schema.get("maximum", 220))  # spills past 0-200 on purpose
     if t == "string":
         return "fake note"
     if t == "boolean":

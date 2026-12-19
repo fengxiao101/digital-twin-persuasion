@@ -23,6 +23,9 @@ HELD_OUT_PHRASES = [
     "50% chance of winning $6", "50% chance of winning $10",  # gain lotteries
     "chance of LOSING",                                       # loss lotteries
     "I feel sad", "Numbness or tingling",                    # depression / anxiety inventories
+    "had to offer to another (anonymous) person",             # ultimatum game
+    "You and you only would decide",                          # dictator game
+    "would then be tripled", "which would become $15",        # trust game
 ]
 
 
@@ -38,7 +41,7 @@ def test_persona_never_contains_held_out_items(data):
 
 def test_persona_contains_expected_sections(data):
     p = data.persona(data.sample(1, seed=3)[0])
-    for title in ("About me", "in my own words", "personality, values", "money and other people"):
+    for title in ("About me", "in my own words", "personality, values", "money over time"):
         assert title in p
 
 
@@ -64,3 +67,20 @@ def test_human_risk_measure_tracks_dataset_score(data):
     mine = pd.Series([data.human_profile(p)["risk_aversion"] for p in pids])
     theirs = pd.Series([data.human_profile(p)["risk_aversion_dataset"] for p in pids])
     assert mine.corr(theirs) > 0.5
+
+
+def test_game_items_and_generosity(data):
+    items = data.game_items()
+    assert [it.item_id for it in items][:2] == ["QID224", "QID225"] and len(items) == 14
+    from tells.data import generosity
+    g = generosity({"QID231": 6, "QID117": 1, "QID224": 4, "QID118": 1, "QID122": 4})
+    assert g["dictator_given"] == 0 and g["trust_sent"] == 5 and g["ultimatum_offered"] == 2
+    assert g["trust_returned_share"] == 0.5  # returned all of 15, nothing of 3
+
+
+def test_generosity_matches_dataset_trust_score(data):
+    import numpy as np
+    ps = data.sample(200, seed=8)
+    mine = [data.human_profile(p)["trust_sent"] for p in ps]
+    theirs = [data.human_profile(p)["trust_sent_dataset_score"] for p in ps]
+    assert np.corrcoef(mine, theirs)[0, 1] > 0.99

@@ -12,10 +12,10 @@ import json
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tells.agents import LLMAgent  # noqa: E402
+from tells.poker.agents import LLMAgent  # noqa: E402
 from tells.data import Twin2K, risk_aversion  # noqa: E402
 from tells.llm import LLM  # noqa: E402
 from tells.survey import administer  # noqa: E402
@@ -40,13 +40,13 @@ async def main(n_people: int = 5) -> None:
     async def one(pid: int, label: str):
         agent = LLMAgent(f"PC{pid}{label}", llm, "claude-haiku-5-5",
                          data.persona(pid) + STATEMENTS[label])
-        ans = await administer(agent, items, "pre")
+        ans = await administer(agent, items)
         out[label].append(risk_aversion(ans))
 
     await asyncio.gather(*(one(p, lab) for p in pids for lab in STATEMENTS))
     summary = {k: {"mean": sum(v) / len(v), "values": [round(x, 2) for x in v]} for k, v in out.items()}
     summary["cost"] = llm.ledger.summary()
-    path = ROOT / "runs" / "positive_control.json"
+    path = ROOT / "runs" / "poker" / "positive_control.json"
     path.write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))
 

@@ -2,16 +2,17 @@
 
 The split that keeps the study honest:
 
-  * PERSONA (what the twin is shown): demographics, 14 personality scales other
-    than the Big Five, values, spending habits, three free-text self-descriptions,
-    and economic games (ultimatum, dictator, trust, time preferences, mental
-    accounting).
+  * PERSONA (what the twin is shown): demographics, 14 personality and values
+    questionnaires other than the Big Five, spending habits, three free-text
+    self-descriptions, time preferences and mental accounting.
   * HELD OUT (never shown to the twin, used only for scoring):
-      - the Big Five inventory (BFI-44, QID25) the twin later takes itself
+      - the Big Five inventory (BFI-44, QID25), which the twin later takes itself
+      - the money games with another person (ultimatum, dictator, trust): the
+        human's real generosity, against which a twin's donations are checked
       - the gain lotteries (QID250-252) used to measure risk attitude
-      - the loss lotteries (QID276-279), the depression and anxiety inventories,
-        and all cognitive tests (left out of the persona; cognitive scores are
-        used as covariates)
+      - the loss lotteries, the depression and anxiety inventories and all
+        cognitive tests (left out of the persona; cognitive scores are
+        covariates only)
 
 Dataset: Toubia et al. 2025, https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500
 (CC BY 4.0). TWIN_ID in the score files equals pid in the response files; the
@@ -58,10 +59,13 @@ PERSONALITY_QIDS = ["QID26", "QID29", "QID35", "QID232", "QID235", "QID27", "QID
                     "QID233", "QID28", "QID234", "QID236", "QID237", "QID238", "QID239",
                     "QID31", "QID32", "QID33", "QID34"]
 SELF_DESCRIPTION_QIDS = ["QID268", "QID269", "QID270"]  # TE versions only
-ECONOMIC_QIDS = ["QID224", "QID225", "QID226", "QID227", "QID228", "QID229", "QID230",
-                 "QID231", "QID117", "QID118", "QID119", "QID120", "QID121", "QID122",
-                 "QID149", "QID150", "QID151", "QID152",
-                 "QID84", "QID244", "QID245", "QID246", "QID247", "QID248"]
+ECONOMIC_QIDS = ["QID149", "QID150", "QID151", "QID152",              # mental accounting
+                 "QID84", "QID244", "QID245", "QID246", "QID247", "QID248"]  # time preferences
+# Money games with another person: held out as ground truth for generosity.
+ULTIMATUM_QIDS = ["QID224"] + [f"QID{i}" for i in range(225, 231)]  # proposer, then responder per offer
+DICTATOR_QID = "QID231"
+TRUST_QIDS = ["QID117"] + [f"QID{i}" for i in range(118, 123)]      # sender, then receiver per amount
+GAME_QIDS = ULTIMATUM_QIDS + [DICTATOR_QID] + TRUST_QIDS
 
 HUMAN_COVARIATES = {
     # column in score files -> friendly name
@@ -73,7 +77,7 @@ HUMAN_COVARIATES = {
     "score_numeracy": "numeracy",
     "score_finliteracy": "financial_literacy",
     "score_overconfidence": "overconfidence",
-    "score_trustgame_sender": "trust_sent",
+    "score_trustgame_sender": "trust_sent_dataset_score",
     "score_needforcognition": "need_for_cognition",
     "score_maximization": "maximization",
     "score_selfmonitor": "self_monitoring",
@@ -190,7 +194,7 @@ class Twin2K:
             ("About me", DEMOGRAPHIC_QIDS, None),
             ("How I describe myself, in my own words", SELF_DESCRIPTION_QIDS, "TE"),
             ("My personality, values and habits (questionnaires I answered)", PERSONALITY_QIDS, None),
-            ("Decisions I made about money and other people", ECONOMIC_QIDS, None),
+            ("Decisions I made about money over time", ECONOMIC_QIDS, None),
         ]
         out = []
         for title, qids, qtype in sections:
@@ -221,6 +225,15 @@ class Twin2K:
                                         ("the LOTTERY", f"{sure} for sure")))
         return items
 
+    def game_items(self) -> list[SurveyItem]:
+        """The held-out money games, asked exactly as the humans saw them."""
+        items = []
+        for qid in GAME_QIDS:
+            q = self.question(qid, qtype="MC")
+            items.append(SurveyItem(qid, "games", "", " ".join(q["QuestionText"].split()),
+                                    tuple(q["Options"])))
+        return items
+
     def human_answers(self, pid: int, items: list[SurveyItem]) -> dict[str, int]:
         """1-based option index the human chose for each item."""
         return {it.item_id: int(self.num.at[pid, it.item_id]) for it in items
@@ -228,6 +241,7 @@ class Twin2K:
 
     def human_profile(self, pid: int) -> dict[str, float]:
         prof = {t: float(self.scores.at[pid, f"score_{t}"]) for t in BIG5}
+        prof.update(generosity(self.human_answers(pid, self.game_items())))
         prof["risk_aversion"] = risk_aversion(self.human_answers(pid, self.risk_items()))
         for col, name in HUMAN_COVARIATES.items():
             v = self.scores.at[pid, col] if col in self.scores.columns else np.nan
@@ -239,7 +253,7 @@ class Twin2K:
         return prof
 
     def eligible_pids(self) -> list[int]:
-        items = [it.item_id for it in self.bfi_items() + self.risk_items()]
+        items = [it.item_id for it in self.bfi_items() + self.risk_items() + self.game_items()]
         ok = self.num[items].notna().all(axis=1)
         return sorted(int(p) for p in self.num.index[ok])
 
@@ -260,6 +274,28 @@ def score_bfi(answers: dict[str, int]) -> dict[str, float]:
                 continue
             vals.append(a if i > 0 else 6 - a)
         out[trait] = float(np.mean(vals)) if vals else float("nan")
+    return out
+
+
+def generosity(answers: dict[str, int]) -> dict[str, float]:
+    """Dollars given away in the one-shot money games (answers are 1-based options).
+
+    dictator_given: of $5, how much went to the other person (option n keeps n-1).
+    trust_sent: of $5, how much was sent to be tripled.
+    ultimatum_offered: of $5, how much was offered to the responder.
+    trust_returned_share: average share of the tripled amount sent back.
+    """
+    out = {}
+    if DICTATOR_QID in answers:
+        out["dictator_given"] = 5.0 - (answers[DICTATOR_QID] - 1)
+    if "QID117" in answers:
+        out["trust_sent"] = 5.0 - (answers["QID117"] - 1)
+    if "QID224" in answers:
+        out["ultimatum_offered"] = 5.0 - (answers["QID224"] - 1)
+    shares = [1 - (answers[f"QID{q}"] - 1) / (3 * s)
+              for q, s in zip(range(118, 123), (5, 4, 3, 2, 1)) if f"QID{q}" in answers]
+    if shares:
+        out["trust_returned_share"] = float(np.mean(shares))
     return out
 
 

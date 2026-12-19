@@ -8,9 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tells.analysis import analyze, holm, spearman_brown
+from tells.poker.analysis import analyze
+from tells.stats import holm, spearman_brown
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 
 
 @pytest.fixture(scope="module")
@@ -18,10 +19,10 @@ def fake_run(tmp_path_factory):
     # A full offline run where every "LLM" answers at random: personas cannot
     # matter, so the analysis must report no real differences between players.
     name = "pytest"
-    subprocess.run([sys.executable, str(ROOT / "scripts" / "run.py"), "--fake", "--run", name,
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "poker" / "run.py"), "--fake", "--run", name,
                     "--n-twins", "40", "--n-controls", "6", "--rounds", "4",
                     "--exam-deal-pairs", "4"], check=True, capture_output=True)
-    run_dir = ROOT / "runs" / f"{name}-fake"
+    run_dir = ROOT / "runs" / "poker" / f"{name}-fake"
     return run_dir, analyze(run_dir, tmp_path_factory.mktemp("analysis"))
 
 

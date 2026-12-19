@@ -15,15 +15,23 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tells import cfr  # noqa: E402
-from tells.agents import LLMAgent  # noqa: E402
+from tells.poker import cfr  # noqa: E402
+from tells.poker.agents import LLMAgent  # noqa: E402
 from tells.data import Twin2K, score_bfi, risk_aversion  # noqa: E402
 from tells.llm import LLM, FakeLLM, has_credentials  # noqa: E402
 from tells.survey import administer  # noqa: E402
-from tells.tournament import RunLog, run_exam, run_tournament, seeded_rng  # noqa: E402
+from tells.poker.tournament import RunLog, run_exam, run_tournament, seeded_rng  # noqa: E402
+
+
+def poker_preamble(agent: LLMAgent, when: str) -> str:
+    if when == "pre":
+        return "Before the poker tournament begins, please fill in a short questionnaire.\n\n"
+    return (f"The poker tournament is over. Your final chip total was {agent.tournament_total:+d}. "
+            f"Your notebook at the end: {agent.notebook or '(empty)'}\n\n"
+            "Now please fill in a short questionnaire.\n\n")
 
 
 def parse() -> argparse.Namespace:
@@ -44,13 +52,13 @@ def parse() -> argparse.Namespace:
 
 async def main() -> None:
     args = parse()
-    run_dir = ROOT / "runs" / (args.run + ("-fake" if args.fake else ""))
+    run_dir = ROOT / "runs" / "poker" / (args.run + ("-fake" if args.fake else ""))
     run_dir.mkdir(parents=True, exist_ok=True)
     if not args.fake and not has_credentials():
         sys.exit("No API key: put ANTHROPIC_API_KEY=... in .env (git-ignored), or use --fake.")
     llm = FakeLLM(args.seed) if args.fake else LLM(ROOT / "cache" / "responses.sqlite",
                                                     concurrency=args.concurrency)
-    equilibrium = cfr.load(ROOT / "tells" / "assets" / "leduc_equilibrium.json")
+    equilibrium = cfr.load(ROOT / "tells" / "poker" / "assets" / "leduc_equilibrium.json")
     data = Twin2K()
     log = RunLog(run_dir)
     t0 = time.time()
@@ -82,8 +90,9 @@ async def main() -> None:
 
     async def survey(when: str) -> None:
         async def one(p: LLMAgent):
-            ans_b = await administer(p, bfi, when)
-            ans_r = await administer(p, risk, when)
+            pre = poker_preamble(p, when)
+            ans_b = await administer(p, bfi, pre)
+            ans_r = await administer(p, risk, pre)
             log.write("surveys", {"player": p.player_id, "when": when, "bfi": ans_b, "risk": ans_r,
                                   "big5": score_bfi(ans_b), "risk_aversion": risk_aversion(ans_r),
                                   "n_bfi": len(ans_b), "n_risk": len(ans_r)})
