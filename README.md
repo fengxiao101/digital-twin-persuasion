@@ -31,11 +31,11 @@ against what its person actually did.**
   better (ρ = 0.09 → 0.28). But it copies those choices instead of weighing
   them, and a regression on the same choices still does better (0.46).
 
-| Study | The twin… | Scored against | Size | Cost |
-|---|---|---|---|---|
-| [1. Round-robin](#study-1-the-round-robin) | persuades and is persuaded to give to charity, every twin against every twin | its person's held-out personality test and money games | 80 agents, 7,033 chats | $13.52 |
-| [2. Replay](#study-2-the-replay-test) | replies to its person's real persuader, then donates | what the person really gave | 982 real chats | $1.03 |
-| [3. Past choices](#study-3-the-past-choices-test) | sees its person's choices in two money games, plays the third | the person's real choice in it | 600 people, 9,384 records | $11.30 |
+| Study | The twin… | Scored against | Size |
+|---|---|---|---|
+| [1. Round-robin](#study-1-the-round-robin) | persuades every other twin, and is persuaded by them, to give to charity | its person's personality test and money games | 80 agents, 7,033 chats |
+| [2. Replay](#study-2-the-replay-test) | answers its person's real persuader, then donates | what the person really gave | 982 real chats |
+| [3. Past choices](#study-3-the-past-choices-test) | sees its person's choices in two money games, plays the third | the person's choice in that game | 600 people |
 
 ## Study 1: the round-robin
 
