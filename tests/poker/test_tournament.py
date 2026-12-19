@@ -1,15 +1,15 @@
 import asyncio
 import json
 
-from tells.poker import cfr
-from tells.poker.agents import EquilibriumBot, RandomBot
-from tells.poker.tournament import MatchConfig, RunLog, play_match, run_tournament
-from tells.poker.leduc import all_deals
+from twins.poker import cfr
+from twins.poker.agents import EquilibriumBot, RandomBot
+from twins.poker.tournament import MatchConfig, RunLog, play_match, run_tournament
+from twins.poker.leduc import all_deals
 
 import pytest
 from pathlib import Path
 
-EQ = cfr.load(Path(__file__).resolve().parent.parent.parent / "tells" / "poker" / "assets" / "leduc_equilibrium.json")
+EQ = cfr.load(Path(__file__).resolve().parent.parent.parent / "twins" / "poker" / "assets" / "leduc_equilibrium.json")
 
 
 def test_equilibrium_asset_is_near_nash():

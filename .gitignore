@@ -6,7 +6,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 cache/
-# raw dataset (downloaded by tells.data.download)
+# raw dataset (downloaded by twins.data.download)
 data/raw/
 # offline dry runs
 runs/*-fake/

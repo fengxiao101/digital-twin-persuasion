@@ -4,7 +4,7 @@ import json
 
 from anthropic.types import Message
 
-from tells.persuasion import (BONUS_CENTS, LOOKUP_TOOL, TURNS, WORD_CAP, Conversation, Player,
+from twins.persuasion import (BONUS_CENTS, LOOKUP_TOOL, TURNS, WORD_CAP, Conversation, Player,
                               cap_words, parse_decision, schedule, Failed)
 import pytest
 

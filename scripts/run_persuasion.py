@@ -22,11 +22,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tells.data import Twin2K, generosity, score_bfi  # noqa: E402
-from tells.llm import LLM, FakeLLM, has_credentials  # noqa: E402
-from tells.persuasion import (Conversation, Player, baseline_decision, conv_id,  # noqa: E402
+from twins.data import Twin2K, generosity, score_bfi  # noqa: E402
+from twins.llm import LLM, FakeLLM, has_credentials  # noqa: E402
+from twins.persuasion import (Conversation, Player, baseline_decision, conv_id,  # noqa: E402
                               schedule, system_prompt)
-from tells.survey import administer  # noqa: E402
+from twins.survey import administer  # noqa: E402
 
 SURVEY_TASK = "YOUR TASK: Answer the questionnaires you are given, as yourself."
 

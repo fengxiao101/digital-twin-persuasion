@@ -1,4 +1,4 @@
-# CLAUDE.md — Tells
+# CLAUDE.md — Digital Twin Persuasion
 
 Instructions for Claude Code working in this repository.
 
@@ -37,7 +37,7 @@ ground truth only. `tests/test_data.py` proves it. Never add a held-out item
 to a persona, and never show an agent its human's scores.
 
 An earlier design used poker (Leduc Hold'em, solved with CFR+). It was built,
-tested and dropped on a measured power problem; it lives in `tells/poker/`
+tested and dropped on a measured power problem; it lives in `twins/poker/`
 with its own tests. Don't delete it, and keep the docs honest that it exists.
 
 ---
@@ -68,9 +68,9 @@ Longer explanations belong in `DESIGN.md` or the README with a pointer.
 ## 3. Clean code
 
 - One source of truth per concept: game rules and prompts in
-  `tells/persuasion.py`, survey prompts in `tells/survey.py`, shared
-  statistics in `tells/stats.py`, study analysis in
-  `tells/persuasion_analysis.py`.
+  `twins/persuasion.py`, survey prompts in `twins/survey.py`, shared
+  statistics in `twins/stats.py`, study analysis in
+  `twins/persuasion_analysis.py`.
 - No copy-paste. Second occurrence of a pattern, extract it.
 - Prefer obvious over short. Name intermediate values.
 - Delete dead code and stale comments in passing.
@@ -82,7 +82,7 @@ Longer explanations belong in `DESIGN.md` or the README with a pointer.
 **The API key is never read, printed, or committed.** It lives in `.env`
 (git-ignored) and only the SDK reads it.
 
-**Every model call goes through `tells/llm.py`.** That gives the replay cache
+**Every model call goes through `twins/llm.py`.** That gives the replay cache
 (an interrupted run resumes for free), the input-token budget that keeps the
 run under the account's rate limit, and the cost ledger.
 
@@ -120,13 +120,13 @@ then a small pilot; read `cost.json` before a full run.
 ## 5. Layout
 
 ```
-tells/data.py                 Twin-2K-500: personas, held-out ground truth, survey items
-tells/persuasion.py           the game: prompts, fact tool, conversation loop, schedule
-tells/survey.py               Big Five, risk lotteries and money games for agents
-tells/persuasion_analysis.py  reliability, variance decomposition, traits, figures
-tells/stats.py                bootstrap CIs, correlations, Holm, Spearman-Brown
-tells/llm.py                  API wrapper: replay cache, token budget, cost ledger, fake model
-tells/poker/                  the dropped poker design (engine, CFR+, agent, analysis)
+twins/data.py                 Twin-2K-500: personas, held-out ground truth, survey items
+twins/persuasion.py           the game: prompts, fact tool, conversation loop, schedule
+twins/survey.py               Big Five, risk lotteries and money games for agents
+twins/persuasion_analysis.py  reliability, variance decomposition, traits, figures
+twins/stats.py                bootstrap CIs, correlations, Holm, Spearman-Brown
+twins/llm.py                  API wrapper: replay cache, token budget, cost ledger, fake model
+twins/poker/                  the dropped poker design (engine, CFR+, agent, analysis)
 scripts/human_benchmark.py    PersuasionForGood: what predicts persuasion in real people
 scripts/run_persuasion.py     run the study       scripts/analyze_persuasion.py  analyze it
 tests/                        data leakage, game logic, estimators on simulated data, poker

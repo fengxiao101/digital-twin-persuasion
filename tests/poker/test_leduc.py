@@ -1,7 +1,7 @@
 import pytest
 
-from tells.poker.leduc import LeducState, all_deals, new_hand, showdown_winner, FOLD, CALL, RAISE
-from tells.poker import cfr
+from twins.poker.leduc import LeducState, all_deals, new_hand, showdown_winner, FOLD, CALL, RAISE
+from twins.poker import cfr
 
 J1, J2, Q1, Q2, K1, K2 = range(6)
 

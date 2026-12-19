@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tells.persuasion_analysis import (additive_fit, analyze, decompose, listener_minus_persuader,
+from twins.persuasion_analysis import (additive_fit, analyze, decompose, listener_minus_persuader,
                                        self_play, split_half)
 
 ROOT = Path(__file__).resolve().parent.parent

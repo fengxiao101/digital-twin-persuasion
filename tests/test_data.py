@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from tells.data import BIG5, Twin2K, risk_aversion, score_bfi
+from twins.data import BIG5, Twin2K, risk_aversion, score_bfi
 
 
 @pytest.fixture(scope="module")
@@ -72,7 +72,7 @@ def test_human_risk_measure_tracks_dataset_score(data):
 def test_game_items_and_generosity(data):
     items = data.game_items()
     assert [it.item_id for it in items][:2] == ["QID224", "QID225"] and len(items) == 14
-    from tells.data import generosity
+    from twins.data import generosity
     g = generosity({"QID231": 6, "QID117": 1, "QID224": 4, "QID118": 1, "QID122": 4})
     assert g["dictator_given"] == 0 and g["trust_sent"] == 5 and g["ultimatum_offered"] == 2
     assert g["trust_returned_share"] == 0.5  # returned all of 15, nothing of 3

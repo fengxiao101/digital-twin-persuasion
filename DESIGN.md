@@ -122,4 +122,4 @@ exactly with CFR+. It was built, tested and audited, and then dropped on a
 measured power problem: one hand swings about ±4 chips, while realistic skill
 gaps between LLM players are 0.05–0.2 chips per hand, so ranking players
 needs 3,000–44,000 hands each; the plan had 120. Its "winners" would have
-been mostly luck. The code stays in `tells/poker/` with its tests.
+been mostly luck. The code stays in `twins/poker/` with its tests.

@@ -18,12 +18,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tells.poker import cfr  # noqa: E402
-from tells.poker.agents import LLMAgent  # noqa: E402
-from tells.data import Twin2K, score_bfi, risk_aversion  # noqa: E402
-from tells.llm import LLM, FakeLLM, has_credentials  # noqa: E402
-from tells.survey import administer  # noqa: E402
-from tells.poker.tournament import RunLog, run_exam, run_tournament, seeded_rng  # noqa: E402
+from twins.poker import cfr  # noqa: E402
+from twins.poker.agents import LLMAgent  # noqa: E402
+from twins.data import Twin2K, score_bfi, risk_aversion  # noqa: E402
+from twins.llm import LLM, FakeLLM, has_credentials  # noqa: E402
+from twins.survey import administer  # noqa: E402
+from twins.poker.tournament import RunLog, run_exam, run_tournament, seeded_rng  # noqa: E402
 
 
 def poker_preamble(agent: LLMAgent, when: str) -> str:
@@ -58,7 +58,7 @@ async def main() -> None:
         sys.exit("No API key: put ANTHROPIC_API_KEY=... in .env (git-ignored), or use --fake.")
     llm = FakeLLM(args.seed) if args.fake else LLM(ROOT / "cache" / "responses.sqlite",
                                                     concurrency=args.concurrency)
-    equilibrium = cfr.load(ROOT / "tells" / "poker" / "assets" / "leduc_equilibrium.json")
+    equilibrium = cfr.load(ROOT / "twins" / "poker" / "assets" / "leduc_equilibrium.json")
     data = Twin2K()
     log = RunLog(run_dir)
     t0 = time.time()

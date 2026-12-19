@@ -8,8 +8,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tells.poker.analysis import analyze
-from tells.stats import holm, spearman_brown
+from twins.poker.analysis import analyze
+from twins.stats import holm, spearman_brown
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 

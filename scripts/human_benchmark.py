@@ -29,7 +29,7 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tells.stats import holm  # noqa: E402
+from twins.stats import holm  # noqa: E402
 
 BIG5 = ["extrovert", "agreeable", "conscientious", "neurotic", "open"]
 OTHER = ["care", "fairness", "loyalty", "authority", "purity", "benevolence", "universalism",

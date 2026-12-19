@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tells.llm import Ledger  # noqa: E402
+from twins.llm import Ledger  # noqa: E402
 
 run = Path(sys.argv[1])
 calls = json.loads((run / "cost.json").read_text())["api_calls"]

@@ -15,10 +15,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tells.poker.agents import LLMAgent  # noqa: E402
-from tells.data import Twin2K, risk_aversion  # noqa: E402
-from tells.llm import LLM  # noqa: E402
-from tells.survey import administer  # noqa: E402
+from twins.poker.agents import LLMAgent  # noqa: E402
+from twins.data import Twin2K, risk_aversion  # noqa: E402
+from twins.llm import LLM  # noqa: E402
+from twins.survey import administer  # noqa: E402
 
 STATEMENTS = {
     "none": "",

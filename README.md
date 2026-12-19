@@ -1,4 +1,4 @@
-# Tells
+# Digital Twin Persuasion
 
 **Can an AI stand-in for a real person persuade, and be persuaded, the way
 that person would? Eighty AI agents, most built from real people's survey
@@ -202,7 +202,7 @@ This is the third design, and the record of why is part of the work.
    play, and then dropped on measured power: one hand swings about ±4 chips,
    while skill gaps between LLM players are 0.05–0.2 chips per hand, so
    ranking players needs 3,000 to 44,000 hands each. The plan had 120. The
-   code is in [`tells/poker/`](tells/poker/).
+   code is in [`twins/poker/`](twins/poker/).
 2. **Money games (rejected).** An exact tournament of the 2,058 real people's
    own strategies in the ultimatum and trust games found that real winners
    are less agreeable and better at reflective reasoning, replicated in two
@@ -272,19 +272,19 @@ out-persuades the other. This study was designed to feed it:
 
 | Path | Purpose |
 |---|---|
-| [`tells/persuasion.py`](tells/persuasion.py) | The game: prompts, fact tool, conversation loop, round-robin schedule |
-| [`tells/data.py`](tells/data.py) | Personas and held-out ground truth from Twin-2K-500 |
-| [`tells/survey.py`](tells/survey.py) | Big Five and money-game questionnaires for agents |
-| [`tells/persuasion_analysis.py`](tells/persuasion_analysis.py) | Every number and figure in this README |
-| [`tells/llm.py`](tells/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
+| [`twins/persuasion.py`](twins/persuasion.py) | The game: prompts, fact tool, conversation loop, round-robin schedule |
+| [`twins/data.py`](twins/data.py) | Personas and held-out ground truth from Twin-2K-500 |
+| [`twins/survey.py`](twins/survey.py) | Big Five and money-game questionnaires for agents |
+| [`twins/persuasion_analysis.py`](twins/persuasion_analysis.py) | Every number and figure in this README |
+| [`twins/llm.py`](twins/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
 | [`scripts/human_benchmark.py`](scripts/human_benchmark.py) | What predicts persuasion among real people |
 | [`runs/persuasion/main/`](runs/persuasion/main/) | The full run: every conversation, survey and baseline, plus the analysis |
-| [`tells/poker/`](tells/poker/) | The dropped poker design, with its CFR+ solver and tests |
+| [`twins/poker/`](twins/poker/) | The dropped poker design, with its CFR+ solver and tests |
 | [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md) | The design, its logic checks, and what was predicted before the data |
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python -c "from tells.data import download; download()"      # both datasets, ~35 MB
+.venv/bin/python -c "from twins.data import download; download()"      # both datasets, ~35 MB
 .venv/bin/python -m pytest -q                                            # all tests
 .venv/bin/python scripts/human_benchmark.py                              # the human benchmark
 .venv/bin/python scripts/run_persuasion.py --fake --n-twins 8            # offline dry run, no key
