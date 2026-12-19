@@ -137,7 +137,7 @@ class LLM:
                  anthropic.InternalServerError, anthropic.APITimeoutError)
 
     def __init__(self, cache_path: Path, concurrency: int = 16, max_retries: int = 4,
-                 input_tokens_per_minute: int = 380_000) -> None:
+                 input_tokens_per_minute: int = 440_000) -> None:
         load_dotenv()
         self.client = anthropic.AsyncAnthropic(max_retries=max_retries, timeout=120.0)
         self.cache = ReplayCache(cache_path)

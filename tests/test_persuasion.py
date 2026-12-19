@@ -127,6 +127,12 @@ def test_word_cap():
     assert cap_words("short message") == ("short message", False)
 
 
+def test_cut_messages_end_at_a_sentence_boundary():
+    sentence = "This is a sentence of exactly ten words in total here."
+    capped, cut = cap_words(" ".join([sentence] * 10))  # 100 words
+    assert cut and capped.endswith("here.") and len(capped.split()) <= WORD_CAP
+
+
 def test_long_message_is_cut_before_the_listener_sees_it():
     long = " ".join(["w"] * (WORD_CAP + 25))
     llm = Scripted([text(long)] + [text(f"p{k}") for k in range(1, TURNS)],

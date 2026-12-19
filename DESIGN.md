@@ -22,9 +22,12 @@ benchmark.
   average it raises across every listener; a listener's generosity is the
   average it gives across every persuader.
 - **Format, identical for everyone:** the persuader writes first; 4 persuader
-  messages and 4 listener replies alternate; then the listener decides. Every
-  message is capped at 60 words (longer ones are cut and flagged), so
-  wordiness cannot win.
+  messages and 4 listener replies alternate; then the listener decides.
+  Agents are asked to keep messages under 50 words; anything over 80 is cut
+  back to a sentence end and flagged, so wordiness cannot win. (The first
+  pilot asked for 60 and cut at 60; agents overshot and listeners saw
+  sentences cut mid-word, so the limit and cap were changed before any
+  outcome was analyzed.)
 - **The persuader is an agent:** at each turn it may call `look_up_fact` (a
   fixed, accurate fact sheet about the charity) before writing, and it must
   adapt to what the listener says.

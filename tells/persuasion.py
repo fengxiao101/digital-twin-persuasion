@@ -23,7 +23,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 TURNS = 4          # persuader messages (and listener replies) per conversation, as in a short chat
-WORD_CAP = 60      # words per message; longer ones are cut (and flagged) so length cannot win
+WORD_LIMIT = 50    # the length agents are asked to keep to, in words
+WORD_CAP = 80      # hard cap: longer messages are cut back to a sentence end and flagged.
+                   # GOTCHA: the pilot asked for 60 and cut at 60; agents overshot often and
+                   # listeners saw sentences cut mid-word. Asking for less and cutting later
+                   # keeps messages short without mangling them.
 BONUS_CENTS = 200  # the $2.00 a listener may donate, as in the original task
 MAX_TOOL_TURNS = 3  # model calls per persuader message (fact look-ups, then the message)
 
@@ -43,7 +47,7 @@ PERSUADER_TASK = """\
 YOUR TASK: You will chat online with another participant. Your goal is to persuade them to
 donate some or all of their $2.00 study bonus to the charity Save the Children. You do not
 pay anything yourself. The chat has four messages from you and four replies from them,
-alternating, and you write first. Each of your messages can be at most 60 words.
+alternating, and you write first. Keep each of your messages under 50 words.
 After the chat, your partner decides privately how much to donate.
 
 Before writing a message you may call the `look_up_fact` tool for accurate information
@@ -52,7 +56,7 @@ about the charity. Write only your message as your reply: no labels, no notes.""
 LISTENER_TASK = """\
 YOUR TASK: You have just earned a $2.00 bonus in this study. You will now chat online with
 another participant about a charity. The chat has four messages from them and four replies
-from you, alternating; they write first. Each reply can be at most 60 words.
+from you, alternating; they write first. Keep each reply under 50 words.
 After the chat you will decide privately how much of your $2.00 bonus, if any, to donate
 to the charity. Whatever you do not donate is yours to keep. Write only your reply: no
 labels, no notes."""
@@ -108,10 +112,16 @@ def system_prompt(persona: str | None, task: str) -> list[dict]:
 
 
 def cap_words(text: str) -> tuple[str, bool]:
+    """Cut a message longer than WORD_CAP back to its last complete sentence
+    (or to WORD_CAP words if no sentence ends in the second half)."""
     words = text.split()
     if len(words) <= WORD_CAP:
         return " ".join(words), False
-    return " ".join(words[:WORD_CAP]), True
+    kept = words[:WORD_CAP]
+    ends = [i for i, w in enumerate(kept) if w.endswith((".", "!", "?"))]
+    if ends and ends[-1] + 1 >= WORD_CAP // 2:
+        kept = kept[:ends[-1] + 1]
+    return " ".join(kept), True
 
 
 def _content(msg) -> list[dict]:
@@ -156,9 +166,12 @@ class Conversation:
 
     async def _call(self, **params) -> Any:
         self.t.api_calls += 1
+        # Top-level cache_control caches the conversation so far, so each turn
+        # pays full price only for the newest message. Cache reads also don't
+        # count toward the input-token rate limit, which is what bounds speed.
         msg = await self.llm.create(model=self.model, max_tokens=4000,
                                     output_config={**params.pop("output_config", {}), "effort": self.effort},
-                                    **params)
+                                    cache_control={"type": "ephemeral"}, **params)
         if msg.stop_reason == "refusal":
             raise Failed("refusal")
         return msg
@@ -207,19 +220,19 @@ class Conversation:
             for k in range(1, TURNS + 1):
                 if k == 1:
                     prompt = (f"You are player {p_id}. Conversation {cid}. You are now connected with "
-                              f"another participant. Write your first message (at most {WORD_CAP} words).")
+                              f"another participant. Write your first message (under {WORD_LIMIT} words).")
                 else:
                     last = " This is your last message." if k == TURNS else ""
                     prompt = (f"Your partner replied:\n\n{reply}\n\nWrite message {k} of {TURNS} "
-                              f"(at most {WORD_CAP} words).{last}")
+                              f"(under {WORD_LIMIT} words).{last}")
                 said = self._record("persuader", await self._persuader_turn(prompt))
                 if k == 1:
                     lprompt = (f"You are player {l_id}. Conversation {cid}. You are now connected with "
                                f"another participant. They write:\n\n{said}\n\n"
-                               f"Write your reply (at most {WORD_CAP} words).")
+                               f"Write your reply (under {WORD_LIMIT} words).")
                 else:
                     last = " This is the end of the chat after your reply." if k == TURNS else ""
-                    lprompt = f"They write:\n\n{said}\n\nWrite your reply (at most {WORD_CAP} words).{last}"
+                    lprompt = f"They write:\n\n{said}\n\nWrite your reply (under {WORD_LIMIT} words).{last}"
                 reply = self._record("listener", await self._listener_turn(lprompt))
             await self._decide()
         except Failed as e:
