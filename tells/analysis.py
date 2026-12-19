@@ -377,7 +377,7 @@ def figures(t: pd.DataFrame, res: dict, lc: pd.DataFrame, out: Path) -> None:
 
     # 2. Winners vs losers: standardized difference, human-measured vs twin-reported traits
     wl = res["winners_vs_losers"]
-    fig, ax = plt.subplots(figsize=(8, 4.4))
+    fig, ax = plt.subplots(figsize=(8, 4.8))
     ys = np.arange(len(TRAITS))
     for off, prefix, label, color in ((-0.17, "human_", "Measured in the human", COLORS["human"]),
                                       (0.17, "self_", "Reported by the twin", COLORS["twin"])):
@@ -394,7 +394,7 @@ def figures(t: pd.DataFrame, res: dict, lc: pd.DataFrame, out: Path) -> None:
     ax.invert_yaxis()
     ax.set_xlabel("Top quarter minus bottom quarter of tournament results (in SDs, 95% CI)")
     ax.set_title("Do the winners have a different personality from the losers?", loc="left", fontsize=11)
-    ax.legend(frameon=False, fontsize=9, loc="lower right")
+    ax.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
     _style(ax)
     fig.tight_layout()
     fig.savefig(out / "fig2_winners_vs_losers.png", dpi=160)
@@ -403,12 +403,18 @@ def figures(t: pd.DataFrame, res: dict, lc: pd.DataFrame, out: Path) -> None:
     # 3. Behavior: is a twin's aggression tied to its human's measured risk attitude?
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     ax = axes[0]
-    for g in ("control", "twin"):
+    allz = t["tb_aggression_z"].dropna()
+    edge = max(4.0, float(np.ceil(allz.abs().max()))) if len(allz) else 4.0
+    bins = np.linspace(-edge, edge, 33)
+    for g, style in (("twin", "stepfilled"), ("control", "step")):
         z = t.loc[t.group == g, "tb_aggression_z"].dropna()
-        ax.hist(z, bins=np.linspace(-6, 6, 31), color=COLORS[g], alpha=0.75, label=f"{g}s (n={len(z)})",
-                edgecolor="white", linewidth=1)
+        ax.hist(z, bins=bins, density=True, histtype=style, color=COLORS[g],
+                alpha=0.55 if style == "stepfilled" else 1.0, linewidth=2,
+                label=f"{g}s (n={len(z)}, variance {np.var(z, ddof=1):.1f})")
+    xs = np.linspace(-edge, edge, 200)
+    ax.plot(xs, stats.norm.pdf(xs), color=INK2, linestyle="--", linewidth=1, label="chance only")
     ax.set_xlabel("Card-adjusted aggression (z; chance alone gives SD ≈ 1)")
-    ax.set_ylabel("Players")
+    ax.set_ylabel("Density")
     ax.set_title("Do personas make players differ?", loc="left", fontsize=11)
     ax.legend(frameon=False, fontsize=9)
     _style(ax)
@@ -416,7 +422,8 @@ def figures(t: pd.DataFrame, res: dict, lc: pd.DataFrame, out: Path) -> None:
     ax.scatter(tw.human_risk_aversion, tw.tb_aggression, s=22, color=COLORS["twin"],
                edgecolor="white", linewidth=0.8, zorder=3)
     c = res["behavioral_validity"]["human_risk_vs_aggression"]
-    ax.set_title(f"Risk-averse human → cautious twin?  ρ = {c['r']:.2f}", loc="left", fontsize=11)
+    ax.set_title(f"Risk-averse human → cautious twin?\nSpearman ρ = {c['r']:.2f}, 95% CI "
+                 f"[{c['lo']:.2f}, {c['hi']:.2f}]", loc="left", fontsize=11)
     ax.set_xlabel("Human's risk aversion (held-out lottery choices)")
     ax.set_ylabel("Twin's card-adjusted aggression")
     _style(ax)
