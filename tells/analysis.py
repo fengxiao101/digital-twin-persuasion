@@ -85,7 +85,9 @@ def holm(pvals: dict[str, float]) -> dict[str, float]:
 
 
 def spearman_brown(r: float) -> float:
-    return 2 * r / (1 + r) if np.isfinite(r) and r > -1 else float("nan")
+    """Reliability of the full measure from a split-half correlation. Only
+    defined for r > 0; a non-positive split-half means no measurable reliability."""
+    return 2 * r / (1 + r) if np.isfinite(r) and r > 0 else float("nan")
 
 
 # ---------------------------------------------------------------------------
@@ -220,6 +222,25 @@ def predictors_of(t: pd.DataFrame, outcome: str, cols: list[str]) -> dict:
     return res
 
 
+def trait_behavior(t: pd.DataFrame) -> dict:
+    """Which traits show up in play? Human-measured and twin-reported traits
+    against card-adjusted aggression and folding to bets (Spearman, Holm within
+    each source). If self-reports track behavior but human traits do not, the
+    twin is consistent with itself rather than with its person."""
+    tw = t[t.group == "twin"]
+    out = {}
+    for source in ("human", "self"):
+        res = {}
+        for tr in TRAITS:
+            for beh in ("tb_aggression", "tb_fold_to_bet", "tb_bluff_rate"):
+                res[f"{tr}~{beh[3:]}"] = corr(tw[f"{source}_{tr}"].values, tw[beh].values, "spearman")
+        adj = holm({k: v["p"] for k, v in res.items()})
+        for k in res:
+            res[k]["p_holm"] = adj.get(k, float("nan"))
+        out[source] = res
+    return out
+
+
 def winners_vs_losers(t: pd.DataFrame, outcome: str = "tournament_cph") -> dict:
     tw = t[t.group == "twin"].dropna(subset=[outcome])
     q = tw[outcome].quantile([0.25, 0.75])
@@ -342,6 +363,7 @@ def analyze(run_dir: Path, out_dir: Path | None = None) -> dict:
             "human_risk_vs_fold_to_bet": corr(t.loc[t.group == "twin", "human_risk_aversion"],
                                               t.loc[t.group == "twin", "tb_fold_to_bet"], "spearman"),
         },
+        "trait_behavior": trait_behavior(t),
         "predictors_tournament": {
             "human": predictors_of(t, "tournament_cph", PREDICTORS_HUMAN),
             "self_report": predictors_of(t, "tournament_cph", PREDICTORS_SELF),

@@ -56,3 +56,25 @@ player than planned, to make the reliability check (G1) and the exam more
 precise: **20 tournament rounds instead of 12** (120 duplicate hands per
 player) and **15 exam deal pairs instead of 10** (30 hands against the
 equilibrium bot). Everything else is unchanged.
+
+## Amendment 2, 2026-12-19: restart after an audit
+
+The first main run was stopped during the exam phase, before any tournament
+round, when an audit of the pipeline found three bugs:
+
+1. In duplicate matches the mirrored hand followed its twin in the same
+   in-match log, so a player could read the earlier showdown and know the
+   opponent's card. The two seatings now play in separate sessions.
+2. Persona-less controls sent byte-identical requests, so the replay cache
+   gave several of them one shared answer. Every prompt now carries the
+   player's own id.
+3. The exam opponent was visibly named "eq-bot". It is now a neutral id.
+
+Disclosure: before the audit, I looked at the twins' pre-tournament survey
+results from the stopped run (Big Five fidelity r = 0.40 to 0.67; risk
+aversion r = -0.12). No hypothesis was changed. Those results prompted two
+added checks that are reported as diagnostics, not as tests: a positive control
+showing that explicit statements about gambling do move twins' lottery
+answers, and a statistical ceiling showing that the persona data predict
+human risk aversion only at r = 0.11 (Big Five: 0.62 to 0.85). The stopped
+run's data are discarded; all reported results come from the restarted run.
