@@ -106,9 +106,10 @@ is N × N conversations.
 ## Go/no-go pilot (before the full run)
 
 A small round-robin (12 twins + 4 controls, 256 conversations). Proceed only
-if (a) no conversation fails or is mis-scored, (b) split-half reliability of
-persuader or listener scores is above 0.3, and (c) twins' scores spread more
-than controls'. If (b) or (c) fails, the game is changed before money is spent
+if (a) under 2% of conversations fail and none is mis-scored, (b) donations
+are not piled at a ceiling or floor (under half of all donations exactly $0 or
+exactly $2), (c) split-half reliability of persuader or listener scores is
+above 0.3, and (d) twins' scores spread more than controls'. If (b) or (c) fails, the game is changed before money is spent
 on the full run.
 
 ## The first design, and why it was dropped
