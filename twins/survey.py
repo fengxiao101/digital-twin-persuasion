@@ -1,7 +1,6 @@
 """Give an agent the questionnaires its human took: BFI-44, risk lotteries, money games.
 
-Works for any agent that exposes the few attributes in `Respondent`, so the
-poker and persuasion studies share one implementation.
+Works for any agent that exposes the few attributes in `Respondent`.
 """
 from __future__ import annotations
 

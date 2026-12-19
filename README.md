@@ -202,7 +202,7 @@ This is the third design, and the record of why is part of the work.
    play, and then dropped on measured power: one hand swings about ±4 chips,
    while skill gaps between LLM players are 0.05–0.2 chips per hand, so
    ranking players needs 3,000 to 44,000 hands each. The plan had 120. The
-   code is in [`twins/poker/`](twins/poker/).
+   code is kept on the [`poker-archive`](https://github.com/fengxiao101/digital-twin-persuasion/tree/poker-archive) branch.
 2. **Money games (rejected).** An exact tournament of the 2,058 real people's
    own strategies in the ultimatum and trust games found that real winners
    are less agreeable and better at reflective reasoning, replicated in two
@@ -220,7 +220,7 @@ conversation outcome was looked at.
 
 ## Verified so far
 
-68 automated tests pass (2026-12-19). They show that:
+35 automated tests pass (2026-12-19). They show that:
 
 - **No answer leaks.** Personas never contain the held-out Big Five items,
   risk lotteries or money games, checked on many personas against phrases
@@ -245,11 +245,10 @@ conversation outcome was looked at.
 The run itself: all 6,400 pairs present exactly once, 633 replicated, every
 chat with 8 messages, no message cut, 3 of 7,033 donations clamped.
 
-Audits during the build found and fixed: an information leak in poker
-duplicate play, persona-less agents merged by the response cache, a visible
-"eq-bot" opponent name, a column-name collision that put a 0–100 score where
-a $0–5 amount belonged, messages cut mid-sentence in the first pilot, and
-cache writes priced at the wrong rate.
+Audits during the build found and fixed: persona-less agents merged into
+one by the response cache, a column-name collision that put a 0–100 score
+where a $0–5 amount belonged, messages cut mid-sentence in the first pilot,
+and cache writes priced at the wrong rate.
 
 ## Next: reversing it
 
@@ -279,7 +278,6 @@ out-persuades the other. This study was designed to feed it:
 | [`twins/llm.py`](twins/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
 | [`scripts/human_benchmark.py`](scripts/human_benchmark.py) | What predicts persuasion among real people |
 | [`runs/persuasion/main/`](runs/persuasion/main/) | The full run: every conversation, survey and baseline, plus the analysis |
-| [`twins/poker/`](twins/poker/) | The dropped poker design, with its CFR+ solver and tests |
 | [`DESIGN.md`](DESIGN.md), [`HYPOTHESES.md`](HYPOTHESES.md) | The design, its logic checks, and what was predicted before the data |
 
 ```bash

@@ -13,10 +13,8 @@ runs/*-fake/
 # personal notes
 notes/
 .DS_Store
-# poker runs were stopped by bug fixes or are superseded; only the positive control is kept
-runs/poker/*
-!runs/poker/positive_control.json
 runs/**/*-fake/
-# the first poker run (stopped after an audit found bugs; superseded)
+# local runs from the dropped first design (its code is on the poker-archive branch)
+runs/poker/
 runs/main/
 runs/main.log

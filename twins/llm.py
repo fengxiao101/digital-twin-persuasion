@@ -211,11 +211,6 @@ class FakeLLM:
             isinstance(b, dict) and b.get("type") == "tool_result" for b in last)
         if fmt:
             content = [{"type": "text", "text": json.dumps(_fake_json(fmt["schema"], self.rng))}]
-        elif "act" in names:  # poker agent: must end with the act tool
-            pick = "scout_opponent" if (not after_tool and self.rng.random() < 0.2) else "act"
-            schema = next(t["input_schema"] for t in tools if t["name"] == pick)
-            content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",
-                        "name": pick, "input": _fake_json(schema, self.rng)}]
         elif tools and not after_tool and self.rng.random() < 0.25:  # optional look-up, then text
             t = self.rng.choice(tools)
             content = [{"type": "tool_use", "id": f"toolu_{self.rng.randrange(10**9)}",

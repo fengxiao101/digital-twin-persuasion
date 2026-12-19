@@ -37,8 +37,8 @@ ground truth only. `tests/test_data.py` proves it. Never add a held-out item
 to a persona, and never show an agent its human's scores.
 
 An earlier design used poker (Leduc Hold'em, solved with CFR+). It was built,
-tested and dropped on a measured power problem; it lives in `twins/poker/`
-with its own tests. Don't delete it, and keep the docs honest that it exists.
+tested and dropped on a measured power problem; its code and tests live on the
+`poker-archive` branch, not on main. Keep the docs honest that it existed.
 
 ---
 
@@ -126,10 +126,9 @@ twins/survey.py               Big Five, risk lotteries and money games for agent
 twins/persuasion_analysis.py  reliability, variance decomposition, traits, figures
 twins/stats.py                bootstrap CIs, correlations, Holm, Spearman-Brown
 twins/llm.py                  API wrapper: replay cache, token budget, cost ledger, fake model
-twins/poker/                  the dropped poker design (engine, CFR+, agent, analysis)
 scripts/human_benchmark.py    PersuasionForGood: what predicts persuasion in real people
 scripts/run_persuasion.py     run the study       scripts/analyze_persuasion.py  analyze it
-tests/                        data leakage, game logic, estimators on simulated data, poker
+tests/                        data leakage, game logic, estimators on simulated data
 runs/persuasion/<name>/       JSONL logs per run (conversations, surveys, baselines)
 results/                      human benchmark output
 ```

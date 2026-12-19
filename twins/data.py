@@ -105,7 +105,7 @@ def download() -> None:
 
 @dataclass(frozen=True)
 class SurveyItem:
-    """One question the twins answer after the tournament."""
+    """One question the twins answer after the round-robin."""
     item_id: str          # csv column, e.g. QID25_14
     instrument: str       # "bfi" or "risk"
     stem: str             # shared instruction text
