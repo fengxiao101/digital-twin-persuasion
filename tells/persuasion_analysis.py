@@ -17,6 +17,7 @@ Order of questions:
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,9 @@ from .stats import boot_ci, corr, holm, spearman_brown
 
 ROOT = Path(__file__).resolve().parent.parent
 RNG = np.random.default_rng(0)
+# A row or column with no observed cell (possible in partial runs) is expected
+# and handled as NaN; numpy's warning about it adds nothing.
+warnings.filterwarnings("ignore", message="Mean of empty slice", category=RuntimeWarning)
 COLORS = {"twin": "#257de0", "control": "#f47230", "human": "#00b894"}
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 HUMAN_TRAITS = list(BIG5) + ["crt", "fluid_intelligence", "numeracy", "need_for_cognition"]
