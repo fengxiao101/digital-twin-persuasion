@@ -73,6 +73,64 @@
     "n_to_detect_rho": 364
    }
   },
+  "with_other_games": {
+   "ultimatum_offered": {
+    "other_games_only": {
+     "pearson_r": 0.401,
+     "spearman_rho": 0.407,
+     "n": 2058,
+     "n_to_detect_rho": 46
+    },
+    "survey_plus_other_games": {
+     "pearson_r": 0.325,
+     "spearman_rho": 0.341,
+     "n": 2058,
+     "n_to_detect_rho": 66
+    }
+   },
+   "dictator_given": {
+    "other_games_only": {
+     "pearson_r": 0.581,
+     "spearman_rho": 0.538,
+     "n": 2058,
+     "n_to_detect_rho": 25
+    },
+    "survey_plus_other_games": {
+     "pearson_r": 0.558,
+     "spearman_rho": 0.523,
+     "n": 2058,
+     "n_to_detect_rho": 27
+    }
+   },
+   "trust_sent": {
+    "other_games_only": {
+     "pearson_r": 0.423,
+     "spearman_rho": 0.406,
+     "n": 2058,
+     "n_to_detect_rho": 46
+    },
+    "survey_plus_other_games": {
+     "pearson_r": 0.39,
+     "spearman_rho": 0.387,
+     "n": 2058,
+     "n_to_detect_rho": 51
+    }
+   },
+   "trust_returned_share": {
+    "other_games_only": {
+     "pearson_r": 0.521,
+     "spearman_rho": 0.439,
+     "n": 2058,
+     "n_to_detect_rho": 39
+    },
+    "survey_plus_other_games": {
+     "pearson_r": 0.468,
+     "spearman_rho": 0.406,
+     "n": 2058,
+     "n_to_detect_rho": 46
+    }
+   }
+  },
   "human_cross_game_spearman": {
    "dictator_given": {
     "dictator_given": 1.0,

@@ -102,13 +102,16 @@ class Player:
     pid: int | None = None  # Twin-2K-500 participant id for twins
 
 
-def system_prompt(persona: str | None, task: str, twin_frame: str = FRAME_TWIN) -> list[dict]:
+def system_prompt(persona: str | None, task: str, twin_frame: str = FRAME_TWIN,
+                  long_cache: bool = True) -> list[dict]:
     frame = twin_frame if persona is not None else FRAME_CONTROL
     text = f"{frame}\n\n{task}"
     if persona is not None:
         text += f"\n\n=== THE PERSON YOU ARE ===\n\n{persona}"
-    # 1 h cache: the same persona is reused across many conversations.
-    return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral", "ttl": "1h"}}]
+    # 1 h cache when a persona is reused across many conversations (a write costs
+    # 2x input); 5 min when it is used a few times close together (1.25x).
+    cache = {"type": "ephemeral", "ttl": "1h"} if long_cache else {"type": "ephemeral"}
+    return [{"type": "text", "text": text, "cache_control": cache}]
 
 
 def cap_words(text: str) -> tuple[str, bool]:
@@ -268,9 +271,10 @@ def parse_decision(text: str) -> tuple[int, bool, str]:
 
 
 async def baseline_decision(llm: Any, model: str, effort: str, listener: Player, rep: int,
-                            task: str = LISTENER_TASK, twin_frame: str = FRAME_TWIN) -> int | None:
+                            task: str = LISTENER_TASK, twin_frame: str = FRAME_TWIN,
+                            long_cache: bool = True) -> int | None:
     """How much a listener gives with no conversation at all (its starting generosity)."""
-    system = system_prompt(listener.persona, task, twin_frame)
+    system = system_prompt(listener.persona, task, twin_frame, long_cache)
     prompt = (f"You are player {listener.player_id}. Baseline {rep}. Before any chat takes place, "
               "decide privately: how many cents of your $2.00 bonus (0 to 200) do you donate to "
               "Save the Children? The rest is yours. Give the number of cents and a one-sentence reason.")

@@ -66,6 +66,12 @@ ULTIMATUM_QIDS = ["QID224"] + [f"QID{i}" for i in range(225, 231)]  # proposer, 
 DICTATOR_QID = "QID231"
 TRUST_QIDS = ["QID117"] + [f"QID{i}" for i in range(118, 123)]      # sender, then receiver per amount
 GAME_QIDS = ULTIMATUM_QIDS + [DICTATOR_QID] + TRUST_QIDS
+# The three games as blocks, for the past-choices test: a twin may be shown its
+# person's choices in two games while the third stays held out (leave one game out).
+GAMES = {"ultimatum": ULTIMATUM_QIDS, "dictator": [DICTATOR_QID], "trust": TRUST_QIDS}
+# Which generosity measure each game yields (see `generosity`).
+GAME_TARGETS = {"ultimatum": ["ultimatum_offered"], "dictator": ["dictator_given"],
+                "trust": ["trust_sent", "trust_returned_share"]}
 
 HUMAN_COVARIATES = {
     # column in score files -> friendly name
@@ -217,6 +223,40 @@ class Twin2K:
                     blocks.append(r)
             out.append(f"### {title}\n\n" + "\n\n".join(blocks))
         return "\n\n".join(out)
+
+    CHOICES_TITLE = "Decisions I made in money games with another (anonymous) person"
+
+    def choices_section(self, pid: int, games: list[str]) -> str:
+        """The person's own answers in the named money games, as the questions read.
+
+        Used only by the past-choices test (twins/choices.py), which always holds
+        at least one game out. The round-robin persona never includes this.
+        """
+        blocks = []
+        for game in games:
+            for qid in GAMES[game]:
+                r = self._render_question(self.question(qid, qtype="MC"), pid)
+                if r:
+                    blocks.append(r)
+        return f"### {self.CHOICES_TITLE}\n\n" + "\n\n".join(blocks)
+
+    def persona_features(self, pids: list[int]) -> pd.DataFrame:
+        """The structured persona answers as numbers (for the survey regression
+        benchmark): rating scales as their codes, multiple-choice demographics
+        one-hot. Free-text self-descriptions are left out."""
+        cols = {}
+        for qid in PERSONALITY_QIDS + ECONOMIC_QIDS + DEMOGRAPHIC_QIDS:
+            q = self.question(qid)
+            if q["QuestionType"] == "MC":
+                codes = self.num.loc[pids, q["csv_columns"][0]]
+                for code in sorted(codes.dropna().unique()):
+                    cols[f"{qid}={int(code)}"] = (codes == code).astype(float).where(codes.notna())
+            elif q["QuestionType"] == "Matrix":
+                for c in q["csv_columns"]:
+                    if c in self.num.columns:
+                        cols[c] = self.num.loc[pids, c].astype(float)
+        X = pd.DataFrame(cols, index=pids)
+        return X.loc[:, X.notna().mean() > 0.5]  # drop items most people were not shown
 
     # ---------------- held-out ground truth ----------------
     def bfi_items(self) -> list[SurveyItem]:

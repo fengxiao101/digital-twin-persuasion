@@ -27,30 +27,11 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from twins.data import (BIG5, DEMOGRAPHIC_QIDS, ECONOMIC_QIDS, PERSONALITY_QIDS,  # noqa: E402
-                        Twin2K)
+from twins.data import BIG5, GAME_TARGETS, GAMES, Twin2K  # noqa: E402
 from twins.p4g import P4G, features  # noqa: E402
 from twins.stats import icc1, n_for_r, ridge_cv_predict  # noqa: E402
 
 GENEROSITY = ["dictator_given", "trust_sent", "ultimatum_offered", "trust_returned_share"]
-
-
-def twin2k_features(data: Twin2K, pids: list[int]) -> pd.DataFrame:
-    """The structured persona answers as numbers: rating scales as their codes,
-    multiple-choice demographics one-hot. Free-text self-descriptions are left out."""
-    cols = {}
-    for qid in PERSONALITY_QIDS + ECONOMIC_QIDS + DEMOGRAPHIC_QIDS:
-        q = data.question(qid)
-        if q["QuestionType"] == "MC":
-            codes = data.num.loc[pids, q["csv_columns"][0]]
-            for code in sorted(codes.dropna().unique()):
-                cols[f"{qid}={int(code)}"] = (codes == code).astype(float).where(codes.notna())
-        elif q["QuestionType"] == "Matrix":
-            for c in q["csv_columns"]:
-                if c in data.num.columns:
-                    cols[c] = data.num.loc[pids, c].astype(float)
-    X = pd.DataFrame(cols, index=pids)
-    return X.loc[:, X.notna().mean() > 0.5]  # drop items most people were not shown
 
 
 def scored(y: np.ndarray, pred: np.ndarray, current: float | None = None) -> dict:
@@ -67,15 +48,40 @@ def twin2k(results_main: dict) -> dict:
     data = Twin2K()
     pids = data.eligible_pids()
     prof = pd.DataFrame({p: data.human_profile(p) for p in pids}).T
-    X = twin2k_features(data, pids).values
+    X = data.persona_features(pids).values
     fid = results_main.get("fidelity", {})
     out = {"n_people": len(pids), "n_features": int(X.shape[1]), "predictability": {}}
+    saved = []  # out-of-sample predictions per person, read by the past-choices analysis
+
+    def keep(target: str, features: str, pred: np.ndarray, ok: np.ndarray) -> None:
+        saved.append(pd.DataFrame({"pid": np.asarray(pids)[ok], "target": target,
+                                   "features": features, "prediction": pred}))
+
     for target in list(BIG5) + GENEROSITY + ["risk_aversion"]:
         y = prof[target].astype(float).values
         ok = np.isfinite(y)
         pred = ridge_cv_predict(X[ok], y[ok])
         twin = (fid.get(target) or {}).get("r")
         out["predictability"][target] = scored(y[ok], pred, twin)
+        keep(target, "survey", pred, ok)
+    # Past choices: what a regression gains from the person's choices in the other
+    # two games (the target game stays out), with and without the survey answers.
+    # GOTCHA: survey + games scores below games alone; one ridge penalty for ~150
+    # survey features and 13 game answers over-shrinks the few strong ones.
+    out["with_other_games"] = {}
+    for game, targets in GAME_TARGETS.items():
+        others = [q for g2, qids in GAMES.items() if g2 != game for q in qids]
+        G = data.num.loc[pids, others].astype(float).values
+        for target in targets:
+            y = prof[target].astype(float).values
+            ok = np.isfinite(y)
+            only = ridge_cv_predict(G[ok], y[ok])
+            both = ridge_cv_predict(np.hstack([X, G])[ok], y[ok])
+            out["with_other_games"][target] = {"other_games_only": scored(y[ok], only),
+                                               "survey_plus_other_games": scored(y[ok], both)}
+            keep(target, "other_games", only, ok)
+            keep(target, "survey_plus_other_games", both, ok)
+    pd.concat(saved).to_csv(ROOT / "results" / "ridge_predictions.csv", index=False)
     g = prof[GENEROSITY].astype(float)
     out["human_cross_game_spearman"] = g.corr(method="spearman").round(3).to_dict()
     # The chat donation is a different task from the dictator game; its match is

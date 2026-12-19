@@ -1,0 +1,65 @@
+{
+ "survey_rho": 0.22,
+ "runs": [
+  {
+   "delta": 0.0,
+   "n_people": 200,
+   "share_detected": 0.04
+  },
+  {
+   "delta": 0.0,
+   "n_people": 400,
+   "share_detected": 0.03
+  },
+  {
+   "delta": 0.0,
+   "n_people": 600,
+   "share_detected": 0.023333333333333334
+  },
+  {
+   "delta": 0.0,
+   "n_people": 900,
+   "share_detected": 0.04
+  },
+  {
+   "delta": 0.1,
+   "n_people": 200,
+   "share_detected": 0.5266666666666666
+  },
+  {
+   "delta": 0.1,
+   "n_people": 400,
+   "share_detected": 0.8233333333333334
+  },
+  {
+   "delta": 0.1,
+   "n_people": 600,
+   "share_detected": 0.96
+  },
+  {
+   "delta": 0.1,
+   "n_people": 900,
+   "share_detected": 0.9933333333333333
+  },
+  {
+   "delta": 0.15,
+   "n_people": 200,
+   "share_detected": 0.9766666666666667
+  },
+  {
+   "delta": 0.15,
+   "n_people": 400,
+   "share_detected": 1.0
+  },
+  {
+   "delta": 0.15,
+   "n_people": 600,
+   "share_detected": 1.0
+  },
+  {
+   "delta": 0.15,
+   "n_people": 900,
+   "share_detected": 1.0
+  }
+ ]
+}
