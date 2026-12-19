@@ -84,13 +84,21 @@ class MatchSummary:
 # Bots
 # ---------------------------------------------------------------------------
 
+def _situation_rng(seed: int, obs: "Observation") -> random.Random:
+    """Randomness derived from the situation, not from a shared stream, so a
+    bot's choice does not depend on how concurrent sessions interleave."""
+    import hashlib
+    key = f"{seed}|{obs.match_id}|{obs.hand_no}|{obs.state.history()}|{obs.seat}"
+    return random.Random(int(hashlib.sha256(key.encode()).hexdigest()[:16], 16))
+
+
 class EquilibriumBot:
     """Plays the CFR+ Nash strategy: the yardstick for the skill exam."""
     kind = "equilibrium"
 
     def __init__(self, strategy: dict, seed: int, player_id: str = "equilibrium") -> None:
         self.strategy = strategy
-        self.rng = random.Random(seed)
+        self.seed = seed
         self.player_id = player_id
 
     async def act(self, obs: Observation) -> Decision:
@@ -99,7 +107,7 @@ class EquilibriumBot:
         weights = [probs.get(a, 0.0) for a in legal]
         if sum(weights) <= 0:
             weights = [1.0] * len(legal)
-        return Decision(self.rng.choices(legal, weights)[0])
+        return Decision(_situation_rng(self.seed, obs).choices(legal, weights)[0])
 
     async def end_match(self, summary: MatchSummary) -> None:
         return None
@@ -109,11 +117,11 @@ class RandomBot:
     kind = "random"
 
     def __init__(self, seed: int, player_id: str = "random") -> None:
-        self.rng = random.Random(seed)
+        self.seed = seed
         self.player_id = player_id
 
     async def act(self, obs: Observation) -> Decision:
-        return Decision(self.rng.choice(obs.state.legal_actions()))
+        return Decision(_situation_rng(self.seed, obs).choice(obs.state.legal_actions()))
 
     async def end_match(self, summary: MatchSummary) -> None:
         return None
@@ -139,10 +147,8 @@ THE GAME: Leduc Hold'em, a small two-player poker game.
   have a pair and win. Otherwise the higher card wins. Equal ranks split the pot.
 - You win the chips your opponent put in the pot (or lose the chips you put in).
 
-THE TOURNAMENT: you play many short matches against different opponents. Every match is
-played in duplicate: each set of cards is dealt twice and you sit in each seat once, so the
-luck of the cards largely cancels out and your decisions decide your result. Your chip total
-across the tournament is your score, and players are ranked by it.
+THE TOURNAMENT: you play many short matches of a few hands each against different
+opponents. Your chip total across the tournament is your score, and players are ranked by it.
 
 HOW TO PLAY HERE: when it is your turn you will see the situation. Decide by calling the
 `act` tool with one of fold / call / raise. Before acting you may call `scout_opponent` to
@@ -279,7 +285,10 @@ class LLMAgent:
 
     # ---- decisions ----
     def _context(self, obs: Observation) -> str:
-        parts = []
+        # The player's own id makes every agent's request unique. Without it,
+        # persona-less controls in the same spot sent byte-identical requests
+        # and the replay cache handed them one shared answer.
+        parts = [f"You are player {self.player_id}."]
         if obs.phase == "tournament":
             parts.append(f"Tournament round {obs.round_no}. Your chip total so far: "
                          f"{self.tournament_total:+d}.")
@@ -363,7 +372,7 @@ class LLMAgent:
         self.tournament_total = summary.tournament_total
         lines = "\n".join(f"- Hand {i + 1}: {describe_hand_for_log(h)}"
                           for i, h in enumerate(summary.hands))
-        prompt = (f"Your match against player {summary.opponent} (tournament round "
+        prompt = (f"You are player {self.player_id}. Your match against player {summary.opponent} (tournament round "
                   f"{summary.round_no}) is over.\n{lines}\n\nYou {('won' if summary.net >= 0 else 'lost')} "
                   f"{abs(summary.net)} chips in this match. Your tournament total is now "
                   f"{summary.tournament_total:+d}.\n\nYour notebook so far: "

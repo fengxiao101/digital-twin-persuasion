@@ -102,3 +102,18 @@ def test_twin_and_control_prompts_differ_only_in_frame_and_persona():
     twin, control = system_prompt("PERSONA"), system_prompt(None)
     assert "PERSONA" in twin and "you ARE this person" in twin
     assert "PERSONA" not in control and "Play as yourself" in control
+
+
+def test_identical_personas_send_different_requests():
+    # Otherwise the replay cache would hand every persona-less control the same answer.
+    llm = ScriptedLLM([tool("act", {"action": "call", "reason": ""}, f"t{i}") for i in range(2)])
+    a = LLMAgent("P101", llm, "claude-haiku-5-5", persona=None, group="control")
+    b = LLMAgent("P102", llm, "claude-haiku-5-5", persona=None, group="control")
+    run(a.act(obs_for(new_hand((K1, J1, Q1)))))
+    run(b.act(obs_for(new_hand((K1, J1, Q1)))))
+    assert llm.requests[0]["messages"] != llm.requests[1]["messages"]
+
+
+def test_rules_never_reveal_that_deals_repeat():
+    text = system_prompt(None).lower()
+    assert "twice" not in text and "duplicate" not in text

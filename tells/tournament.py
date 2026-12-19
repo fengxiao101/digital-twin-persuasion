@@ -20,6 +20,9 @@ from .agents import (EquilibriumBot, HandRecord, MatchSummary, Observation, Play
 from .leduc import all_deals, new_hand, rank
 
 DEALS = all_deals()
+# A neutral name for the exam opponent: calling it "eq-bot" would tell the
+# agent it faces a solver. Player ids are P100-P999, so this cannot collide.
+EXAM_OPPONENT_ID = "P050"
 
 
 class RunLog:
@@ -47,7 +50,7 @@ def seeded_rng(*parts: object) -> random.Random:
 
 @dataclass
 class MatchConfig:
-    deal_pairs: int  # each deal is played twice (seats swapped)
+    deal_pairs: int  # deals per match; each is played once in each seat, in separate sessions
     phase: str
     round_no: int
 
@@ -79,45 +82,57 @@ async def play_hand(seats: tuple[Player, Player], deal, ctx: dict, logs: list[li
     return s
 
 
+async def _play_session(seats: tuple[Player, Player], deals, cfg: MatchConfig, session_id: str,
+                        equilibrium: dict, log: RunLog) -> dict[str, list[HandRecord]]:
+    """Play every deal once with fixed seats. Each player's in-match log holds
+    only this session's hands."""
+    records = {seats[0].player_id: [], seats[1].player_id: []}
+    lines = {seats[0].player_id: [], seats[1].player_id: []}
+    for hand_no, deal in enumerate(deals, start=1):
+        ctx = {"phase": cfg.phase, "round_no": cfg.round_no, "match_id": session_id,
+               "hand_no": hand_no, "hands_in_match": len(deals)}
+        s = await play_hand(seats, deal, ctx, [lines[seats[0].player_id], lines[seats[1].player_id]],
+                            equilibrium, log)
+        ret = s.returns()
+        showdown = s.folded is None
+        for seat, pl in enumerate(seats):
+            rec = HandRecord(session_id, seat, rank(s.private[seat]),
+                             rank(s.private[1 - seat]) if showdown else None,
+                             rank(s.board) if s.round == 1 else None, s.history(), ret[seat])
+            records[pl.player_id].append(rec)
+            lines[pl.player_id].append(describe_hand_for_log(rec))
+        log.write("hands", {"phase": cfg.phase, "round_no": cfg.round_no, "match_id": session_id,
+                            "hand_no": hand_no, "deal": list(deal),
+                            "seat0": seats[0].player_id, "seat1": seats[1].player_id,
+                            "history": s.history(), "showdown": showdown, "returns": list(ret)})
+    return records
+
+
 async def play_match(a: Player, b: Player, cfg: MatchConfig, match_id: str, seed: int,
                      equilibrium: dict, log: RunLog, totals: dict[str, int]) -> dict:
+    """A duplicate match: the same deals are played in two separate sessions,
+    once with `a` in the first seat and once with `b` there.
+
+    GOTCHA: the two sessions must not share an in-match log. If the mirrored
+    hand followed its twin in the same log, a player could read the earlier
+    showdown and know the opponent's card and the board (an early version of
+    this file had exactly that leak). Separate sessions, played concurrently,
+    see only their own hands; both are summarized together after the match.
+    """
     rng = seeded_rng(seed, match_id)
     deals = [rng.choice(DEALS) for _ in range(cfg.deal_pairs)]
-    net = {a.player_id: 0, b.player_id: 0}
-    records = {a.player_id: [], b.player_id: []}
-    lines = {a.player_id: [], b.player_id: []}
-    hand_no = 0
-    for deal in deals:
-        for seats in ((a, b), (b, a)):
-            hand_no += 1
-            ctx = {"phase": cfg.phase, "round_no": cfg.round_no, "match_id": match_id,
-                   "hand_no": hand_no, "hands_in_match": 2 * cfg.deal_pairs}
-            s = await play_hand(seats, deal, ctx,
-                                [lines[seats[0].player_id], lines[seats[1].player_id]],
-                                equilibrium, log)
-            ret = s.returns()
-            showdown = s.folded is None
-            for seat, pl in enumerate(seats):
-                net[pl.player_id] += ret[seat]
-                rec = HandRecord(match_id, seat, rank(s.private[seat]),
-                                 rank(s.private[1 - seat]) if showdown else None,
-                                 rank(s.board) if s.round == 1 else None, s.history(), ret[seat])
-                records[pl.player_id].append(rec)
-                lines[pl.player_id].append(describe_hand_for_log(rec))
-            log.write("hands", {"phase": cfg.phase, "round_no": cfg.round_no, "match_id": match_id,
-                                "hand_no": hand_no, "deal": list(deal),
-                                "seat0": seats[0].player_id, "seat1": seats[1].player_id,
-                                "history": s.history(), "showdown": showdown,
-                                "returns": list(ret)})
-    for pl in (a, b):
-        if cfg.phase == "tournament":
-            totals[pl.player_id] = totals.get(pl.player_id, 0) + net[pl.player_id]
-    summaries = []
-    for pl, opp in ((a, b), (b, a)):
-        summaries.append(pl.end_match(MatchSummary(
-            match_id, cfg.phase, cfg.round_no, opp.player_id, records[pl.player_id],
-            net[pl.player_id], totals.get(pl.player_id, 0))))
-    await asyncio.gather(*summaries)
+    first, second = await asyncio.gather(
+        _play_session((a, b), deals, cfg, f"{match_id}a", equilibrium, log),
+        _play_session((b, a), deals, cfg, f"{match_id}b", equilibrium, log))
+    records = {pid: first[pid] + second[pid] for pid in (a.player_id, b.player_id)}
+    net = {pid: sum(r.net for r in recs) for pid, recs in records.items()}
+    if cfg.phase == "tournament":
+        for pid in net:
+            totals[pid] = totals.get(pid, 0) + net[pid]
+    await asyncio.gather(*(
+        pl.end_match(MatchSummary(match_id, cfg.phase, cfg.round_no, opp.player_id,
+                                  records[pl.player_id], net[pl.player_id], totals.get(pl.player_id, 0)))
+        for pl, opp in ((a, b), (b, a))))
     result = {"phase": cfg.phase, "round_no": cfg.round_no, "match_id": match_id,
               "players": [a.player_id, b.player_id], "net": [net[a.player_id], net[b.player_id]],
               "hands": 2 * cfg.deal_pairs}
@@ -130,7 +145,7 @@ async def run_exam(players: list[Player], equilibrium: dict, deal_pairs: int, se
     """Every player meets its own equilibrium bot: a population-independent skill score."""
     async def one(p: Player):
         bot = EquilibriumBot(equilibrium, seed=seeded_rng(seed, "bot", p.player_id).randrange(2**31),
-                             player_id="eq-bot")
+                             player_id=EXAM_OPPONENT_ID)
         await play_match(p, bot, MatchConfig(deal_pairs, "exam", 0), f"exam-{p.player_id}",
                          seed, equilibrium, log, {})
         if on_progress:

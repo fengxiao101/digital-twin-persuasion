@@ -16,17 +16,42 @@ def test_equilibrium_asset_is_near_nash():
     assert cfr.exploitability(EQ) < 0.001
 
 
-def test_duplicate_match_swaps_seats_on_identical_deals(tmp_path):
+class Recorder(RandomBot):
+    """A random player that remembers every observation it was shown."""
+    def __init__(self, seed, pid):
+        super().__init__(seed, pid)
+        self.seen = []
+
+    async def act(self, obs):
+        self.seen.append(obs)
+        return await super().act(obs)
+
+
+def test_duplicate_match_plays_identical_deals_in_both_seats(tmp_path):
     log = RunLog(tmp_path)
-    a, b = RandomBot(1, "A"), RandomBot(2, "B")
+    a, b = Recorder(1, "A"), Recorder(2, "B")
     res = asyncio.run(play_match(a, b, MatchConfig(4, "tournament", 1), "m", 0, EQ, log, {}))
     log.close()
     hands = [json.loads(l) for l in open(tmp_path / "hands.jsonl")]
-    assert len(hands) == 8
-    for first, second in zip(hands[::2], hands[1::2]):
-        assert first["deal"] == second["deal"]
-        assert (first["seat0"], second["seat0"]) == ("A", "B")
-    assert sum(res["net"]) == 0
+    first = sorted((h for h in hands if h["match_id"] == "ma"), key=lambda h: h["hand_no"])
+    second = sorted((h for h in hands if h["match_id"] == "mb"), key=lambda h: h["hand_no"])
+    assert len(first) == len(second) == 4
+    assert [h["deal"] for h in first] == [h["deal"] for h in second]
+    assert all(h["seat0"] == "A" for h in first) and all(h["seat0"] == "B" for h in second)
+    assert sum(res["net"]) == 0 and res["hands"] == 8
+
+
+def test_mirrored_session_never_sees_its_twin_hands(tmp_path):
+    # The leak this guards against: in one shared log, the mirrored hand came
+    # right after its twin, so a showdown there revealed the opponent's card.
+    log = RunLog(tmp_path)
+    a, b = Recorder(1, "A"), Recorder(2, "B")
+    asyncio.run(play_match(a, b, MatchConfig(5, "tournament", 1), "m", 0, EQ, log, {}))
+    log.close()
+    for player in (a, b):
+        for obs in player.seen:
+            assert len(obs.match_log) == obs.hand_no - 1  # only earlier hands of its own session
+            assert obs.match_id in ("ma", "mb")
 
 
 def test_same_seed_same_deals(tmp_path):
@@ -41,13 +66,15 @@ def test_same_seed_same_deals(tmp_path):
     assert deals(1, tmp_path / "x") != deals(2, tmp_path / "z")
 
 
-def test_equilibrium_bot_beats_random_bot_over_many_hands(tmp_path):
+def test_simulated_play_matches_exact_expected_value(tmp_path):
+    # Exact value of Nash vs uniform random, averaged over both seats: 0.707 chips/hand.
+    exact = (cfr.expected_value(EQ, {}) - cfr.expected_value({}, EQ)) / 2
     log = RunLog(tmp_path)
     res = asyncio.run(play_match(EquilibriumBot(EQ, 3, "EQ"), RandomBot(4, "R"),
-                                 MatchConfig(400, "exam", 0), "m", 0, EQ, log, {}))
+                                 MatchConfig(3000, "exam", 0), "m", 0, EQ, log, {}))
     log.close()
     per_hand = res["net"][0] / res["hands"]
-    assert per_hand > 0.5  # uniform random is exploitable by ~2.4/hand; Nash wins less but clearly
+    assert per_hand == pytest.approx(exact, abs=0.12)  # ~3 standard errors at 6,000 hands
 
 
 def test_tournament_pairs_everyone_each_round(tmp_path):

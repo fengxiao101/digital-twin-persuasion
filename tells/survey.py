@@ -39,9 +39,10 @@ def _risk_prompt(items: list[SurveyItem]) -> str:
 
 
 def _preamble(agent: LLMAgent, when: str) -> str:
+    me = f"You are player {agent.player_id}. "  # keeps identical personas from sharing a cached answer
     if when == "pre":
-        return "Before the poker tournament begins, please fill in a short questionnaire.\n\n"
-    return (f"The poker tournament is over. Your final chip total was {agent.tournament_total:+d}. "
+        return me + "Before the poker tournament begins, please fill in a short questionnaire.\n\n"
+    return (me + f"The poker tournament is over. Your final chip total was {agent.tournament_total:+d}. "
             f"Your notebook at the end: {agent.notebook or '(empty)'}\n\n"
             "Now please fill in a short questionnaire.\n\n")
 
