@@ -351,6 +351,7 @@ def figures(t: pd.DataFrame, Y: pd.DataFrame, res: dict, out: Path) -> None:
     order_l = t.sort_values("listener_score", ascending=False).index
     M = Y.loc[order_p, order_l].values
     cmap = LinearSegmentedColormap.from_list("seq", ["#ffffff", "#cce3fd", "#519ced", "#1b64be", "#0e3d7e"])
+    cmap.set_bad("#d9d9d9")  # a failed conversation must not look like a $0 donation
     fig, ax = plt.subplots(figsize=(7, 6.2))
     im = ax.imshow(M, cmap=cmap, vmin=0, vmax=200, aspect="auto", interpolation="nearest")
     ax.set_xlabel("Listener (most generous on the left)")
@@ -390,6 +391,29 @@ def figures(t: pd.DataFrame, Y: pd.DataFrame, res: dict, out: Path) -> None:
     fig.legend(handles, labels, loc="lower center", ncol=2, frameon=False, fontsize=9)
     fig.tight_layout(rect=(0, 0.08, 1, 1))
     fig.savefig(out / "fig2_traits_vs_humans.png", dpi=160)
+    plt.close(fig)
+
+    # 4. Winners vs losers: the top and bottom quarter of persuaders (and of listeners),
+    #    compared on traits measured in their humans.
+    names = {x: x.capitalize() for x in BIG5}
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharex=True)
+    for ax, key, title in ((axes[0], "winners_vs_losers", "Most vs least persuasive twins"),
+                           (axes[1], "most_vs_least_generous", "Most vs least generous twins")):
+        wl = res[key]
+        for i, tr in enumerate(BIG5):
+            v = wl.get(f"human_{tr}")
+            if not v:
+                continue
+            ax.plot([v["lo"], v["hi"]], [i, i], color=COLORS["twin"], linewidth=2, solid_capstyle="round")
+            ax.scatter([v["diff_sd"]], [i], s=40, color=COLORS["twin"], edgecolor="white", linewidth=1.5, zorder=3)
+        ax.axvline(0, color=INK2, linewidth=1)
+        ax.set_yticks(range(len(BIG5)), [names[x] for x in BIG5])
+        ax.invert_yaxis()
+        ax.set_title(title, loc="left", fontsize=10)
+        ax.set_xlabel("Top quarter minus bottom quarter, in SDs of the human trait (95% CI)")
+        _style(ax)
+    fig.tight_layout()
+    fig.savefig(out / "fig4_winners_vs_losers.png", dpi=160)
     plt.close(fig)
 
     # 3. Individual validity: listener twin's generosity vs its human's real dictator giving.
