@@ -43,3 +43,16 @@ reported as it was run.
   from controls in that?
 - E6. Does scouting (the opponent-history tool) relate to personality or to
   results?
+
+## Amendment, 2026-12-19, before the main run
+
+A 6-agent, 1-round pilot (`runs/pilot`, 4 twins + 2 controls) was run only to
+check parsing, prompt caching and cost: 135 calls, $0.07, no illegal or
+fallback actions, all survey items answered. It is too small to test any
+hypothesis and is not analyzed.
+
+Because the pilot showed the run is cheap, the main run uses more hands per
+player than planned, to make the reliability check (G1) and the exam more
+precise: **20 tournament rounds instead of 12** (120 duplicate hands per
+player) and **15 exam deal pairs instead of 10** (30 hands against the
+equilibrium bot). Everything else is unchanged.
