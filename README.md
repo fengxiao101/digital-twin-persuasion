@@ -1,74 +1,162 @@
 # Digital Twin Persuasion
 
-Can a large language model (LLM) predict how a specific person would behave? This project tests whether AI agents personalized with real people's survey responses can reproduce their decisions about donating and sharing money. It also tests whether examples of past decisions improve predictions.
+**Can AI predict how a specific person would behave, rather than simply imitate their personality?**
 
-A **digital twin** is an AI agent prompted with information about a particular person, such as their demographics, personality, values and self-descriptions. Each twin makes decisions independently, and its answers are compared with decisions that the real person made but that the AI was not shown.
+This project creates AI agents (digital twins) from real people's questionnaire responses, then tests their decisions against those people's recorded behavior. In the main experiments, the AI is never shown the human decision it is being asked to predict.
 
-## Key findings
+**What was found:**
 
-Prediction quality is measured primarily using **rank correlation** (Spearman's ρ): 1 means perfect agreement in ranking people's decisions, 0 means no systematic relationship, and −1 means opposite rankings. A correlation of 0.28 is not 28% accuracy. Detailed results also use Pearson correlation (r), which measures linear relationships between numerical values rather than ranks.
+- Personalized AI agents behaved consistently when persuading others or deciding how much to donate, but their decisions poorly predicted those of the real people they represented.
+- Personality traits, such as agreeableness, were much more strongly associated with AI agents' decisions than with human decisions.
+- Showing an AI a person's actual choices in other tasks improved predictions substantially. However, the agents often copied previous choices, and a simple statistical model still predicted human behavior better.
 
-- **Agents behaved consistently but rarely reproduced individual differences in generosity.** Across 7,033 AI-to-AI conversations, some agents consistently persuaded others to donate more, while others consistently donated more themselves. However, their donation amounts were almost unrelated to how much money the people they represented actually shared in a separate task.
-- **Personality traits were more strongly associated with AI decisions than with human decisions.** Agents representing more agreeable people tended to donate more and were less successful at persuading others. Among real people, agreeableness had a much weaker relationship with donations and almost no relationship with persuasion success.
-- **Examples of real decisions improved predictions more than personality surveys did.** Providing examples of a person's choices in other money-sharing games increased the average rank correlation with their actual decisions from **0.09 to 0.28**.
-- **A simple statistical model still performed better than the LLM.** When trained on the same past decisions, a regression model achieved a rank correlation of **0.46**. The LLM often predicted the same amount a person had chosen in an earlier game, even when the rules had changed.
+## The two human studies behind the project
 
-All three experiments were completed, with hypotheses recorded before the main runs. This is a research prototype using one model (Claude Haiku 5.5) at one setting. All monetary decisions were hypothetical.
+| Published study | What the original researchers collected | How this project uses it |
+|---|---|---|
+| [Twin-2K-500 (Toubia et al., 2025)][twin] | 2,058 US participants answered 500 questions, including personality tests, demographic questions, values surveys and decisions about sharing money. | Builds AI profiles and evaluates their decisions in Experiments 1 and 3. |
+| [Persuasion for Good (Wang et al., 2019)][p4g] | 1,017 human conversations in which one participant tried to convince another to donate to Save the Children, together with participants' psychological surveys and recorded donation decisions. | Compares AI persuasion with human persuasion in Experiment 1 and replays actual conversations in Experiment 2. |
 
-| Experiment | What the AI does | What it is evaluated against | Scale |
-|---|---|---|---|
-| [1. AI-to-AI persuasion](#study-1-ai-to-ai-persuasion) | Persuades other AI agents to donate and responds to their persuasion attempts | Real people's personality scores and money-sharing decisions | 80 agents, 7,033 conversations |
-| [2. Human conversation replay](#study-2-human-conversation-replay) | Responds to messages from a real persuasion conversation and decides how much to donate | The actual donation made in that conversation | 982 conversations, 747 people |
-| [3. Past decisions](#study-3-past-decisions) | Predicts a person's decision in one money-sharing game after seeing their decisions in other games | The person's actual decision in the unseen game | 600 people |
+These are separate studies; the project does not match individuals across the two datasets. All AI agents use the same underlying model (Claude Haiku 5.5), but receive different personal profiles. All AI monetary decisions are simulated.
 
-## Study 1: AI-to-AI persuasion
+## Experiment 1: AI agents persuade each other
 
-### Experiment
+**Question:** Do AI agents with different personalities behave differently as persuaders and listeners, and do those differences reflect the corresponding real people?
 
-Study 1 uses 72 digital twins created from [Twin-2K-500](https://huggingface.co/datasets/LLM-Digital-Twin/Twin-2K-500), a dataset in which 2,058 Americans answered approximately 500 questions. Each twin received its assigned person's demographics, written self-descriptions and responses to 14 personality and values questionnaires. The person's Big Five personality test responses and economic-game decisions were withheld for evaluation. Eight additional agents received no personal information and served as controls.
+### Setup
 
-All 80 agents took turns persuading one another to donate, using the format of [PersuasionForGood][p4g], a dataset of 1,017 conversations between real people:
+The experiment creates 72 digital twins from Twin-2K-500 participants' demographics, self-descriptions and answers to 14 personality and values questionnaires. Their Big Five personality test answers and money-sharing choices are withheld for evaluation. Eight additional agents have no personal profile (the control group).
 
-1. A persuader tries to convince a listener to donate part of a hypothetical $2 bonus to Save the Children. Each agent sends four messages. The persuader can look up facts about the charity.
-2. The listener privately decides how much to donate, from 0 to 200 cents.
-3. Persuasion success is measured by the average donation an agent receives from other agents. Listener generosity is measured by its own average donation.
+In each conversation, one agent (the **persuader**) tries to convince the other (the **listener**) to donate part of a hypothetical $2 bonus to Save the Children. The persuader can look up facts about the charity. The listener is not told it is being persuaded; after four messages from each side (eight total), it privately chooses a donation between $0 and $2.
 
-Every ordered pair of agents participated, including self-play. Repeating 633 conversations produced 7,033 conversations in total.
+**Each of the 80 agents plays both roles against every agent, one at a time, including a separate copy of itself.** For example, two agents A and B would have four separate conversations:
 
-<img src="docs/images/fig1_matrix.png" width="560" alt="80 by 80 donation matrix, with persuaders ranked by average donations raised and listeners ranked by average donations given.">
+| Persuader ↓ / Listener → | Agent A | Agent B |
+|---|---|---|
+| **Agent A** | A persuades a copy of A | A persuades B |
+| **Agent B** | B persuades A | B persuades a copy of B |
 
-Each cell shows a donation from one conversation. Rows represent persuaders and columns represent listeners. Donations vary much more depending on which agent is listening than on which agent is persuading.
+The full round-robin produces **80 × 80 = 6,400 pairings**, plus 633 repeated conversations to check consistency: **7,033 conversations** in total. Each starts independently, with no memory of earlier conversations.
 
-### Results
+Every agent receives two scores:
 
-**1. Agreeableness was much more strongly associated with AI agents' behavior than with real people's behavior.**
+- **Persuasiveness:** Average amount it gets other agents to donate.
+- **Generosity:** Average amount it donates when other agents try to persuade it.
 
-Agents representing people with lower agreeableness scores (people who are generally less cooperative or accommodating) raised more money from other agents. Agents representing more agreeable people tended to donate more. Both relationships were much weaker among the real participants in PersuasionForGood.
+Every agent faces the same partners, allowing fairer comparisons.
 
-| Relationship | AI agents | Real people |
+<img src="docs/images/fig1_matrix.png" width="560" alt="Donation matrix with the 80 persuaders as rows and 80 listeners as columns">
+
+Each cell shows the donation from one pairing. Donations vary much more by listener (column) than by persuader (row).
+
+### Main findings
+
+- **Agents were consistent.** Some agents consistently persuaded others to donate more, and some consistently donated more themselves. The listener's identity explained about five times as much variation in donations as the persuader's.
+- **Agreeableness mattered much more for AI behavior than human behavior.** AI agents representing less agreeable people raised more money; agents representing more agreeable (cooperative and accommodating) people donated more. Among real participants in Persuasion for Good, agreeableness had almost no relationship with persuasion success and only a weak relationship with donations.
+- **Consistent AI behavior did not mean accurate human simulation.** Agents also completed a dictator game (deciding how to split money with another person). Agents that donated more to charity also gave more in their own simulated dictator games (rank correlation **0.48**). But their charity donations had almost no relationship with how much their assigned humans gave in the dictator game (**0.05**).
+
+**How to read rank correlation:** 1 means perfect agreement in ranking people's decisions from lowest to highest; 0 means no systematic relationship; −1 means reversed rankings. It is not a percentage of correct predictions.
+
+## Experiment 2: Replaying real human conversations
+
+**Question:** Can the agents predict the donation of the specific human they represent when exposed to the same persuasive messages?
+
+Experiment 1 compared charity donations with human decisions in a different task. Experiment 2 compares donations directly.
+
+### Setup
+
+Use **982 conversations from Persuasion for Good, involving 747 different human listeners**:
+
+1. Create a digital twin of the original listener from their demographics and personality, values, moral and decision-making questionnaires.
+2. Give the twin the original human persuader's messages one at a time and let it generate its own replies. Remove later messages that could reveal the human listener's donation.
+3. Ask the twin to donate independently, and compare its answer with the recorded human donation.
+
+The persuader's messages are fixed, rather than responding to the twin's new replies. Two additional AI conditions use no personal profile or no conversation. A ridge regression model predicts donation amounts from the same questionnaires, without using an LLM.
+
+### Main findings
+
+| Prediction method | Rank correlation with recorded human donations |
+|---|---:|
+| AI without personal information, with conversation | −0.03 |
+| AI with the correct person's profile, with conversation | **0.09** |
+| AI with the correct person's profile, without conversation | 0.10 |
+| Statistical model using the questionnaires | 0.19 |
+
+**The personalized agents poorly predicted actual human donations.** Their improvement over agents without profiles was not statistically significant after correcting for multiple comparisons. Showing the conversation did not improve predictions.
+
+| Donation behavior | Human listeners | AI listeners |
 |---|---:|---:|
-| Agreeableness and persuasion success | −0.47 | +0.03 |
-| Agreeableness and amount donated | +0.50 | +0.16 |
+| Donated anything | 52% | 96% |
+| Median donation | 4¢ | 50¢ |
 
-Values are rank correlations. The AI results use the human participants' Big Five scores, which the agents were not shown.
+The AI predicted whether the human donated at all correctly in just 53% of conversations. By contrast, real people who participated twice had a correlation of 0.56 between their own donation decisions.
+
+## Experiment 3: Learning from a person's actual choices
+
+**Question:** Would agents predict individual decisions better if they received examples of actual past behavior instead of only personality questionnaires?
+
+### Setup
+
+Use data from **600 people in Twin-2K-500**, who answered three established behavioral-economics games:
+
+| Game | What the participant decides |
+|---|---|
+| **Dictator game** | How to divide money with someone who cannot reject the split. |
+| **Ultimatum game** | How to propose a split that the other person can either accept or reject. |
+| **Trust game** | How much money to send to someone, or how much to return after receiving money. |
+
+The game questions come from Appendix A.5 of the [Twin-2K-500 paper][twin].
+
+For each person, hide their answer to one game and ask the AI to play it. In some conditions the AI sees that person's choices in the other two games. Repeat with each game hidden in turn.
+
+For example: show the AI a person's trust-game and ultimatum-game choices, then ask it to predict the person's dictator-game choice without revealing the answer.
+
+### Main findings
+
+Four versions of each AI receive different information:
+
+| Information given to the AI | Average rank correlation with actual human choices |
+|---|---:|
+| Personality questionnaires only | 0.09 |
+| Questionnaires + another person's game choices | 0.04 |
+| Questionnaires + the correct person's game choices | **0.28** |
+| Correct person's game choices only | 0.30 |
+
+**Adding a person's own choices more than tripled the correlation** (0.09 to 0.28). Giving the AI someone else's choices did not help. Once the AI had the person's own game choices, adding personality questionnaires did not improve prediction.
+
+But the AI often copied earlier amounts instead of adapting to the rules of the new game: **97%** of agents given a person's ultimatum-game offer repeated the same amount in the dictator game, compared with only **56%** of humans.
+
+A regression model using the same game choices still outperformed the AI (0.46 vs. 0.30 using choices alone; 0.42 vs. 0.28 using both choices and questionnaires).
+
+<img src="docs/images/choices_fig1_choices.png" alt="Comparison of prediction correlations using questionnaire responses and the person's own or somebody else's game choices">
+
+## Conclusion
+
+A personalized AI can show stable personality-related behavior without accurately predicting an individual's decisions. Behavioral examples are more useful than surveys alone in these experiments, but giving an AI more information is not enough: it also needs to apply that information appropriately to new situations.
+
+This is a prototype evaluated on one LLM, one charity and a small set of economic decision-making tasks. The original studies provide the recorded human data; the AI decisions are hypothetical. It is not evidence that all digital twins behave this way.
+
+---
+
+## Detailed results and methodology
+
+The following sections contain statistical details, supporting figures, test results and implementation information. The hypotheses for each experiment were recorded before the main runs.
+
+<details>
+<summary>Experiment 1: Additional findings, figures, example conversation and pre-registered hypotheses</summary>
+
+Agent reliability was 0.79 for persuaders and 0.94 for listeners, compared with roughly zero for agents without personal profiles. Agents donated 46 cents on average, compared with 35 cents in the human benchmark. A conversation increased donations by only 2.6 cents on average compared with choosing a donation without a conversation.
+
+| Agreeableness versus... | AI agents | Human participants |
+|---|---:|---:|
+| Persuasion success | −0.47 | +0.03 |
+| Amount donated | +0.50 | +0.16 |
+
+The values are Spearman rank correlations. The AI comparison uses the withheld Big Five scores of the real people represented by the agents.
 
 <img src="docs/images/fig2_traits_vs_humans.png" alt="Comparison of personality-trait correlations with persuasion success and donations for AI agents and real people.">
 
-**2. An agent's donation behavior was consistent across tasks, but did not predict the real person's generosity.**
-
-The agents also completed a dictator game, in which they decided how much money to give another person. Agents that donated more during conversations also tended to give more in the dictator game (rank correlation: 0.48). Yet their conversation donations had almost no relationship with how much the real people gave in the dictator game (0.05).
-
 <img src="docs/images/fig3_generosity_validity.png" width="460" alt="Scatter plot showing the near-zero relationship between twins' average donations and real people's dictator-game decisions.">
-
-**3. Agents donated more than real people, and individual agents had consistent tendencies across conversations.**
-
-- Rankings were similar when calculated using two different groups of conversation partners: reliability was 0.79 for persuaders and 0.94 for listeners, compared with roughly zero for agents without personal profiles.
-- Differences between listeners explained about five times as much donation variation as differences between persuaders.
-- Agents donated an average of 46 cents, compared with 35 cents among real participants. Their decisions also varied less than human decisions.
-- Conversations increased donations by only 2.6 cents on average relative to a no-conversation baseline.
-
-<details>
-<summary>Example conversation, additional results and pre-registered hypotheses</summary>
 
 The following exchange is from the conversation between the most successful persuader and the least generous listener:
 
@@ -102,55 +190,16 @@ Additional results:
 
 </details>
 
-## Study 2: Human conversation replay
+<details>
+<summary>Experiment 2: Full statistical results, figures and pre-registered hypotheses</summary>
 
-Study 1 compared charity donations in AI conversations with real people's decisions in a different task. Study 2 tests whether agents can reproduce the donation made by a particular person in a real persuasion conversation.
+<img src="docs/images/replay_fig2_distribution.png" alt="Distribution of real and simulated donations, showing how rarely AI agents donate zero compared with humans">
 
-### Experiment
-
-Using 982 conversations from [PersuasionForGood][p4g], we built twins from each real listener's demographics and questionnaire responses about personality, values, moral foundations and decision-making style.
-
-Each twin received the real persuader's messages one at a time, generated its own replies and then chose a donation amount. Its donation was compared with the original human donation. Later messages that might reveal that donation were removed. An agent without personal information received the same messages as a control.
-
-A ridge regression model, a statistical method for learning relationships between survey answers and donation amounts, was trained on the same questionnaire information to provide a benchmark without an LLM.
-
-### Results
-
-**1. The agents' donation predictions had a weak relationship with real donations, and the regression model performed better.**
-
-| Prediction method | Rank correlation with actual donations |
-|---|---:|
-| Agent without a personal profile, with conversation | −0.03 |
-| Personalized agent, with conversation | 0.09 |
-| Personalized agent, without conversation | 0.10 |
-| Regression using questionnaire responses | 0.19 |
-
-For comparison, real people who donated in multiple conversations had a correlation of 0.56 between their own first and second donations. The survey-based twins were far less predictive than this measure of human consistency.
+The agents' donations were more strongly related to the represented person's agreeableness, care and universalism than real donations were: correlations of 0.53–0.59 for AI versus 0.06–0.17 for humans. Repeating the experiment on the same conversations produced similar agent rankings (correlation 0.82). The standard deviations of human and AI donations were 55 and 30 cents respectively.
 
 <img src="docs/images/replay_fig1_match.png" alt="Rank correlations with real donations for personalized agents, unpersonalized agents and survey regression, alongside human donation consistency.">
 
-The personalized agents' improvement over the control did not remain statistically significant after correcting for multiple comparisons. Providing the conversation did not improve the predictions over using the profile alone.
-
-**2. Agents again showed much stronger relationships between personality traits and donations than real people did.**
-
-Agents representing people who scored higher on agreeableness, care and universalism tended to donate substantially more. Their correlations with these traits ranged from 0.53 to 0.59, compared with only 0.06 to 0.17 among the real people.
-
 <img src="docs/images/replay_fig3_traits.png" width="460" alt="Comparison of correlations between 23 personality traits and real versus predicted donations.">
-
-**3. The agents donated much more often than real people.**
-
-| Donation behavior | Real people | AI agents |
-|---|---:|---:|
-| Median donation | 4 cents | 50 cents |
-| Made any donation | 52% | 96% |
-| Standard deviation of donations | 55 cents | 30 cents |
-
-In only 53% of conversations did the AI correctly reproduce whether the person donated anything at all. Repeating the experiment on the same conversations produced similar rankings of the agents (correlation 0.82), so the poor predictions were not simply a result of inconsistent model responses.
-
-<img src="docs/images/replay_fig2_distribution.png" alt="Distribution of real and simulated donations. Real donations are often zero, personalized agents usually donate, and agents without profiles frequently donate exactly 50 cents.">
-
-<details>
-<summary>Statistical benchmarks, additional results and pre-registered hypotheses</summary>
 
 Before the replay, cross-validated ridge regression was used in [scripts/ceiling.py](scripts/ceiling.py) to estimate how much predictive information the questionnaires contained. This is a benchmark, not a theoretical upper limit on prediction accuracy.
 
@@ -181,56 +230,14 @@ Two analysis changes were documented: eight comparisons were corrected for multi
 
 </details>
 
-## Study 3: Past decisions
+<details>
+<summary>Experiment 3: Full statistical results, figures and pre-registered hypotheses</summary>
 
-The first two studies found that survey responses were weak predictors of individual economic decisions. Study 3 tests whether giving the agents examples of a person's past behavior makes them better predictors of new decisions.
-
-### Experiment
-
-Study 3 uses responses from 600 people in Twin-2K-500 who participated in three economic games:
-
-- **Dictator game:** Choose how much money to give another participant.
-- **Ultimatum game:** Propose how to split money with another participant who can reject the offer.
-- **Trust game:** Choose how much money to send or return to another participant.
-
-The experiment withholds each game in turn. The AI can see decisions from the other two games, but not the answer it must predict. Four versions of each agent received different information:
-
-1. Personality questionnaires only.
-2. Questionnaires plus the person's own decisions in the other games.
-3. Questionnaires plus another person's decisions in the other games (to test whether any examples of decisions help).
-4. The person's own decisions in the other games, without questionnaires.
-
-### Results
-
-**1. Providing real past decisions substantially improved predictions of new decisions.**
-
-| Information provided to the AI | Average rank correlation with actual decisions |
-|---|---:|
-| Questionnaires only | 0.09 |
-| Questionnaires + another person's decisions | 0.04 |
-| Questionnaires + the person's own decisions | 0.28 |
-| The person's own decisions only | 0.30 |
-
-Adding the person's own decisions more than tripled the correlation relative to the questionnaire-only version. Another person's decisions did not produce the same improvement, and the questionnaires provided no evident additional benefit once the agent had examples of the person's actual decisions.
-
-<img src="docs/images/choices_fig1_choices.png" alt="Prediction performance for four sources of personal information and regression models, showing the benefit of the person's own prior decisions.">
-
-**2. Past decisions also helped identify more generous people in a different task.**
-
-The agents also chose a charity donation without a conversation. They were not shown their assigned person's dictator-game decision. The correlation between AI donations and the person's actual dictator-game giving increased from 0.13 with questionnaires alone to 0.28 with questionnaires and their decisions in the other two games. With another person's decisions, the correlation was 0.11.
+The reported average rank correlation covers four measures: the dictator-game amount, the ultimatum-game offer, the amount sent in the trust game and the proportion returned in the trust game. Providing a person's choices in other games also improved the correlation between the agent's charity donation and that person's dictator-game choice, from 0.13 to 0.28.
 
 <img src="docs/images/choices_fig3_donation.png" width="560" alt="Correlation between simulated charity donations and real dictator-game decisions under three conditions.">
 
-**3. The AI tended to repeat previous decisions instead of adjusting them to the new situation.**
-
-A regression model trained on the same past decisions achieved an average rank correlation of 0.46, compared with 0.28 for the agents that received both surveys and past decisions.
-
-For example, when shown a real person's ultimatum-game offer, agents gave exactly the same amount in the dictator game in **97%** of cases. Only **56%** of real people gave the same amount in both games. The LLM benefited from previous decisions but often applied them too literally.
-
 <img src="docs/images/choices_fig2_by_measure.png" alt="Prediction performance by economic-game measure, comparing the four agent conditions with regression.">
-
-<details>
-<summary>Statistical benchmarks, additional results and pre-registered hypotheses</summary>
 
 - Before running the experiment, regression on decisions from other games predicted the withheld game at Pearson correlations of 0.40 to 0.58, versus 0.17 to 0.26 from questionnaires. The corresponding average rank correlations shown in the figure are 0.46 for past decisions, 0.18 for questionnaires and 0.42 for both.
 - Across four held-out game measures, providing the person's own decisions increased the average rank correlation by 0.20 (95% CI: 0.13 to 0.26). The difference between the person's own and another person's decisions was 0.25 (95% CI: 0.17 to 0.31). Differences are calculated before rounding.
@@ -251,29 +258,8 @@ The p-values for C1–C4 reached the minimum supported by 2,000 bootstrap resamp
 
 </details>
 
-## Why these results matter
-
-LLM-based digital twins are being developed to simulate people's preferences, opinions and decisions. For example, Stanford researchers used two-hour interviews with 1,052 participants to create agents that answered survey questions with 85% of the consistency of the original respondents themselves ([Park et al.][park]). Prior research has also found that persona prompts can change how models describe their personalities more than they change their observed behavior ([Han et al.][illusion]), and that simulated populations can be less diverse than real populations ([arXiv:2507.02919][homog]).
-
-This project distinguishes three capabilities that should be evaluated separately:
-
-- Reproducing a person's responses to personality questionnaires.
-- Behaving consistently across multiple situations.
-- Predicting decisions that the person would actually make.
-
-The first two do not guarantee the third. Past behavioral data improved prediction in these experiments, but the agents were still less accurate than a simple statistical model using the same data. Applications that use digital twins to make or predict decisions should therefore validate them against real, unseen decisions rather than relying on convincing self-descriptions or consistent behavior alone.
-
-### Limitations
-
-- **One LLM and one configuration:** The results do not establish whether other models behave similarly.
-- **Different populations:** Study 1 used AI listeners. Its human benchmark comes from a different dataset, so the relationships with personality traits are not perfectly comparable.
-- **Observational trait comparisons:** Real people's personality traits are related to one another. Agreeableness was not randomly assigned, so these results do not establish that it causes persuasion success or generosity. The 72 personalized agents provide limited power for detecting smaller effects.
-- **Fixed conversation scripts:** In Study 2, the original persuader's messages cannot adapt to the agent's replies. To avoid revealing the donation, 39% of scripts ended before the persuader explicitly asked for money.
-- **Similar economic games:** Two of the three games ask related questions, so copying amounts can improve predictions without accurately modeling someone's underlying preferences. Predictions for the trust game and charity donation also improved, but by less.
-- **Hypothetical decisions:** All amounts are simulated, and only one charity was tested. The findings may not generalize to real-money or high-stakes decisions.
-
 <details>
-<summary>Implementation, experimental design and validation</summary>
+<summary>Implementation, experimental design and verification</summary>
 
 ## How it works
 
@@ -328,6 +314,32 @@ As of December 19, 2026, the project reported 73 passing automated tests coverin
 No study had a failed record.
 
 During development, audits identified and fixed eight issues: shared cached responses between control agents; a column-name collision between monetary amounts and questionnaire scores; messages cut mid-sentence; incorrect cache-write costs; agent IDs appearing in dialogue; overwritten replay metadata; duplicate-person bootstrap sampling; and a leak check that matched only the first 60 characters of questions. Each fix has a regression test.
+
+</details>
+
+<details>
+<summary>Interpretation, limitations and related work</summary>
+
+### Related work and interpretation
+
+LLM-based digital twins are being developed to simulate people's preferences, opinions and decisions. For example, Stanford researchers used two-hour interviews with 1,052 participants to create agents that answered survey questions with 85% of the consistency of the original respondents themselves ([Park et al.][park]). Prior research has also found that persona prompts can change how models describe their personalities more than they change their observed behavior ([Han et al.][illusion]), and that simulated populations can be less diverse than real populations ([arXiv:2507.02919][homog]).
+
+This project distinguishes three capabilities that should be evaluated separately:
+
+- Reproducing a person's responses to personality questionnaires.
+- Behaving consistently across multiple situations.
+- Predicting decisions that the person would actually make.
+
+The first two do not guarantee the third. Past behavioral data improved prediction in these experiments, but the agents were still less accurate than a simple statistical model using the same data. Applications that use digital twins to make or predict decisions should therefore validate them against real, unseen decisions rather than relying on convincing self-descriptions or consistent behavior alone.
+
+### Limitations in more detail
+
+- **One LLM and one configuration:** The results do not establish whether other models behave similarly.
+- **Different populations:** Study 1 used AI listeners. Its human benchmark comes from a different dataset, so the relationships with personality traits are not perfectly comparable.
+- **Observational trait comparisons:** Real people's personality traits are related to one another. Agreeableness was not randomly assigned, so these results do not establish that it causes persuasion success or generosity. The 72 personalized agents provide limited power for detecting smaller effects.
+- **Fixed conversation scripts:** In Study 2, the original persuader's messages cannot adapt to the agent's replies. To avoid revealing the donation, 39% of scripts ended before the persuader explicitly asked for money.
+- **Similar economic games:** Two of the three games ask related questions, so copying amounts can improve predictions without accurately modeling someone's underlying preferences. Predictions for the trust game and charity donation also improved, but by less.
+- **Simulated AI decisions:** All AI monetary decisions are hypothetical, and only one charity was tested. The findings may not generalize to real-money or high-stakes decisions.
 
 </details>
 
