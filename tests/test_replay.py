@@ -66,6 +66,14 @@ def test_prompt_carries_player_and_conversation_ids():
     assert "R12345" in first and "twin:D1#0" in first
 
 
+def test_prompt_says_the_player_id_is_not_a_name():
+    """Regression: a pilot twin introduced itself by its id ("I'm R67809")."""
+    llm = Scripted()
+    run(llm)
+    first = llm.requests[0]["messages"][0]["content"]
+    assert "R12345 (a code for the study's records, not your name)" in first
+
+
 def test_twin_gets_its_persona_and_the_p4g_frame_control_gets_neither():
     llm_t, llm_c = Scripted(), Scripted()
     run(llm_t)

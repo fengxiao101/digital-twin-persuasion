@@ -84,3 +84,6 @@ def test_generosity_matches_dataset_trust_score(data):
     mine = [data.human_profile(p)["trust_sent"] for p in ps]
     theirs = [data.human_profile(p)["trust_sent_dataset_score"] for p in ps]
     assert np.corrcoef(mine, theirs)[0, 1] > 0.99
+    # Regression: the dataset's 0-100 score once overwrote the dollars sent. Correlation
+    # ignores scale, so check the range too.
+    assert 0 <= min(mine) and max(mine) <= 5 < max(theirs)

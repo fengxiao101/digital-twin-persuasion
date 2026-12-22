@@ -237,7 +237,7 @@ The reported average rank correlation covers four measures: the dictator-game am
 
 <img src="docs/images/choices_fig3_donation.png" width="560" alt="Correlation between simulated charity donations and real dictator-game decisions under three conditions.">
 
-<img src="docs/images/choices_fig2_by_measure.png" alt="Prediction performance by economic-game measure, comparing the four agent conditions with regression.">
+<img src="docs/images/choices_fig2_by_measure.png" alt="Prediction performance by economic-game measure, comparing three agent conditions with regression on the other games.">
 
 - Before running the experiment, regression on decisions from other games predicted the withheld game at Pearson correlations of 0.40 to 0.58, versus 0.17 to 0.26 from questionnaires. The corresponding average rank correlations shown in the figure are 0.46 for past decisions, 0.18 for questionnaires and 0.42 for both.
 - Across four held-out game measures, providing the person's own decisions increased the average rank correlation by 0.20 (95% CI: 0.13 to 0.26). The difference between the person's own and another person's decisions was 0.25 (95% CI: 0.17 to 0.31). Differences are calculated before rounding.
@@ -279,25 +279,25 @@ flowchart LR
     G[(PersuasionForGood<br/>1,017 human chats)] --> X
 ```
 
-The diagram shows Study 1. Study 2 uses profiles from the PersuasionForGood dataset, and Study 3 uses the Twin-2K-500 profiles with different selections of prior economic-game decisions.
+The diagram shows Experiment 1. Experiment 2 uses profiles from the PersuasionForGood dataset, and Experiment 3 uses the Twin-2K-500 profiles with different selections of prior economic-game decisions.
 
-- **Preventing data leakage:** Agents do not see answers used for evaluation, including the withheld personality tests, risk lotteries and economic-game choices. Study 3 includes real decisions from the other games only.
+- **Preventing data leakage:** Agents do not see answers used for evaluation, including the withheld personality tests, risk lotteries and economic-game choices. Experiment 3 includes real decisions from the other games only.
 - **Agent interactions:** The persuader can call a `look_up_fact` tool to retrieve accurate charity information before generating each response (about two calls per conversation).
 - **Consistent comparison:** All agents face the same set of conversation partners, and each conversation begins without memory of earlier conversations. Approximately 10% of pairs are repeated to estimate variability. Messages are limited to 80 words and truncated at sentence boundaries.
 - **Failed responses:** Refused or unparseable responses are marked as missing, not counted as zero donations. None of the three main runs had a failed record.
-- **Pre-registration:** Each study's hypotheses and criteria were committed before the main runs. Pilot-driven changes were documented before analyzing outcomes.
-- **Statistical validation:** Estimators for variation, reliability and uncertainty were tested against simulated datasets with known answers. Before Study 3, a simulation estimated 96% statistical power to detect a correlation gain of 0.10 with 600 people.
-- **Cost and reproducibility:** All API responses are cached and runs can resume after interruption. In Study 1, 96% of input tokens were read from the prompt cache at one tenth of the normal input price. The three full runs made 95,329 API calls for $25.85; total costs including pilots and the abandoned poker design were approximately $33.
+- **Pre-registration:** Each experiment's hypotheses and criteria were committed before the main runs. Pilot-driven changes were documented before analyzing outcomes.
+- **Statistical validation:** Estimators for variation, reliability and uncertainty were tested against simulated datasets with known answers. Before Experiment 3, a simulation estimated 96% statistical power to detect a correlation gain of 0.10 with 600 people.
+- **Cost and reproducibility:** All API responses are cached and runs can resume after interruption. In Experiment 1, 96% of input tokens were read from the prompt cache at one tenth of the normal input price. The three full runs made 95,329 API calls for $25.85; total costs including pilots and the abandoned poker design were approximately $33.
 
 ## Earlier experimental designs
 
 1. **Poker:** We implemented Leduc Hold'em and a Nash-equilibrium bot using CFR+ (exploitability below 0.0001 chips per hand). Pilot results showed that ranking LLM players would require 3,000–44,000 hands per agent, rather than the planned 120, because a hand's outcome typically varied by about ±4 chips while skill differences were only 0.05–0.2 chips per hand. The archived code is on the [poker-archive branch](https://github.com/fengxiao101/digital-twin-persuasion/tree/poker-archive).
 2. **Economic-game tournament:** Simulating the 2,058 real people's recorded strategies against one another suggested that the most successful players were less agreeable and reasoned more reflectively. However, in one-shot games, winning often just meant keeping more money, and the design did not test conversational behavior.
-3. **Persuasion:** The round-robin design allows agents to interact in natural language and provides a human comparison dataset. Its poor prediction of real people's generosity motivated Study 2, whose results motivated Study 3.
+3. **Persuasion:** The round-robin design allows agents to interact in natural language and provides a human comparison dataset. Its poor prediction of real people's generosity motivated Experiment 2, whose results motivated Experiment 3.
 
 ## Automated tests and audit results
 
-As of December 19, 2026, the project reported 73 passing automated tests covering:
+As of December 22, 2026, the project has 81 passing automated tests covering:
 
 - **Data leakage:** Tests verify that recorded answers used for evaluation are absent from the prompts, including the complete questions for withheld games. A separate test independently checks the replay cutoff for all 1,017 human conversations. Changing recorded donation amounts leaves all personal profiles unchanged.
 - **Data processing:** Recomputed Big Five scores match published scores, all 56,183 rendered questionnaire answers match dataset labels, and the trust-game measure matches the original dataset (Pearson correlation 1.00).
@@ -307,11 +307,11 @@ As of December 19, 2026, the project reported 73 passing automated tests coverin
 
 | Run | Records and validation |
 |---|---|
-| Study 1 | 6,400 ordered pairs plus 633 repeated conversations; all conversations had eight messages; 3 donations were adjusted to be within the allowed range |
-| Study 2 | 982 personalized, 982 control, 83 repeated and 747 no-conversation records (2,794 total); no donations adjusted |
-| Study 3 | 9,384 records for 600 people |
+| Experiment 1 | 6,400 ordered pairs plus 633 repeated conversations; all conversations had eight messages; 3 donations were adjusted to be within the allowed range |
+| Experiment 2 | 982 personalized, 982 control, 83 repeated and 747 no-conversation records (2,794 total); no donations adjusted |
+| Experiment 3 | 9,384 records for 600 people |
 
-No study had a failed record.
+No experiment had a failed record.
 
 During development, audits identified and fixed eight issues: shared cached responses between control agents; a column-name collision between monetary amounts and questionnaire scores; messages cut mid-sentence; incorrect cache-write costs; agent IDs appearing in dialogue; overwritten replay metadata; duplicate-person bootstrap sampling; and a leak check that matched only the first 60 characters of questions. Each fix has a regression test.
 
@@ -335,9 +335,9 @@ The first two do not guarantee the third. Past behavioral data improved predicti
 ### Limitations in more detail
 
 - **One LLM and one configuration:** The results do not establish whether other models behave similarly.
-- **Different populations:** Study 1 used AI listeners. Its human benchmark comes from a different dataset, so the relationships with personality traits are not perfectly comparable.
+- **Different populations:** Experiment 1 used AI listeners. Its human benchmark comes from a different dataset, so the relationships with personality traits are not perfectly comparable.
 - **Observational trait comparisons:** Real people's personality traits are related to one another. Agreeableness was not randomly assigned, so these results do not establish that it causes persuasion success or generosity. The 72 personalized agents provide limited power for detecting smaller effects.
-- **Fixed conversation scripts:** In Study 2, the original persuader's messages cannot adapt to the agent's replies. To avoid revealing the donation, 39% of scripts ended before the persuader explicitly asked for money.
+- **Fixed conversation scripts:** In Experiment 2, the original persuader's messages cannot adapt to the agent's replies. To avoid revealing the donation, 39% of scripts ended before the persuader explicitly asked for money.
 - **Similar economic games:** Two of the three games ask related questions, so copying amounts can improve predictions without accurately modeling someone's underlying preferences. Predictions for the trust game and charity donation also improved, but by less.
 - **Simulated AI decisions:** All AI monetary decisions are hypothetical, and only one charity was tested. The findings may not generalize to real-money or high-stakes decisions.
 
@@ -353,11 +353,11 @@ The first two do not guarantee the third. Past behavioral data improved predicti
 | Path | Purpose |
 |---|---|
 | [`twins/data.py`](twins/data.py) | Personas and held-out ground truth from Twin-2K-500 |
-| [`twins/persuasion.py`](twins/persuasion.py) | Study 1's game: prompts, fact tool, conversation loop, round-robin schedule |
+| [`twins/persuasion.py`](twins/persuasion.py) | Experiment 1's game: prompts, fact tool, conversation loop, round-robin schedule |
 | [`twins/survey.py`](twins/survey.py) | Big Five and money-game questionnaires for agents |
-| [`twins/p4g.py`](twins/p4g.py), [`twins/replay.py`](twins/replay.py) | Study 2: PersuasionForGood personas, leak-free scripts, the twin's turn loop |
-| [`twins/choices.py`](twins/choices.py) | Study 3: leave-one-game-out personas and conditions |
-| [`twins/persuasion_analysis.py`](twins/persuasion_analysis.py), [`twins/replay_analysis.py`](twins/replay_analysis.py), [`twins/choices_analysis.py`](twins/choices_analysis.py) | Statistical analysis and figure generation for each study |
+| [`twins/p4g.py`](twins/p4g.py), [`twins/replay.py`](twins/replay.py) | Experiment 2: PersuasionForGood personas, leak-free scripts, the twin's turn loop |
+| [`twins/choices.py`](twins/choices.py) | Experiment 3: leave-one-game-out personas and conditions |
+| [`twins/persuasion_analysis.py`](twins/persuasion_analysis.py), [`twins/replay_analysis.py`](twins/replay_analysis.py), [`twins/choices_analysis.py`](twins/choices_analysis.py) | Statistical analysis and figure generation for each experiment |
 | [`twins/stats.py`](twins/stats.py) | Shared statistics: bootstrap, correlations, Holm, ridge benchmark |
 | [`twins/llm.py`](twins/llm.py) | API wrapper: replay cache, rate-limit budget, cost ledger, offline fake model |
 | [`scripts/human_benchmark.py`](scripts/human_benchmark.py) | What predicts persuasion among real people |
@@ -388,7 +388,7 @@ Code: MIT, see [LICENSE](LICENSE). Data belongs to its authors and is
 downloaded, not redistributed: Twin-2K-500 (Toubia et al., 2025,
 [arXiv:2505.17479][twin]; CC BY 4.0) and PersuasionForGood (Wang et al.,
 2019, [arXiv:1906.06725][p4g]; Apache-2.0). The logs in `runs/` are generated
-by the agents in these studies.
+by the agents in these experiments.
 
 [p4g]: https://arxiv.org/abs/1906.06725
 [park]: https://arxiv.org/abs/2411.10109
